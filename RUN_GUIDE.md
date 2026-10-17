@@ -80,7 +80,7 @@ python app.py run
 ```powershell
 cd frontend
 npm install        # first time only
-npm run dev
+cd frontend
 ```
 
 - Runs on **http://localhost:5173**

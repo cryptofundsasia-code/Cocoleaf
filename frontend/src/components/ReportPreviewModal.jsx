@@ -74,7 +74,7 @@ function FarmMapSection({ ad }) {
       </div>
 
       {/* Map image + SVG overlay */}
-      <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid #e5e7eb' }}>
+      <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', border: '1px solid #e5e7eb', backgroundColor: '#000000' }}>
         <img
           src={ad.mapImage}
           alt="Farm orthomosaic map"
@@ -86,6 +86,24 @@ function FarmMapSection({ ad }) {
           style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
           preserveAspectRatio="none"
         >
+          {/* Black mask for region outside selected field boundary */}
+          {ad.boundaryPointsPct && ad.boundaryPointsPct.length >= 3 && (
+            <>
+              <path
+                d={`M 0 0 H 100 V ${(ad.mapHeight && ad.mapWidth) ? (ad.mapHeight / ad.mapWidth) * 100 : 56.25} H 0 Z ${ad.boundaryPointsPct.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(' ')} Z`}
+                fill="#000000"
+                fillRule="evenodd"
+              />
+              <polygon
+                points={ad.boundaryPointsPct.map(pt => `${pt.x},${pt.y}`).join(' ')}
+                fill="none"
+                stroke="#22c55e"
+                strokeWidth="0.5"
+                strokeDasharray="1.5 0.8"
+              />
+            </>
+          )}
+
           {ad.treesForMap.map(t => {
             const color = dStroke(t.disease || '');
             return (
@@ -93,18 +111,18 @@ function FarmMapSection({ ad }) {
                 <circle
                   cx={t.cx_pct}
                   cy={t.cy_pct}
-                  r="1.6"
+                  r="1.4"
                   fill={color}
                   stroke="white"
-                  strokeWidth="0.4"
-                  opacity="0.92"
+                  strokeWidth="0.3"
+                  opacity="0.95"
                 />
                 <text
                   x={t.cx_pct}
-                  y={t.cy_pct + 0.55}
+                  y={t.cy_pct}
                   textAnchor="middle"
-                  dominantBaseline="middle"
-                  style={{ fontSize: '1px', fontWeight: 700, fill: '#fff', fontFamily: 'system-ui,sans-serif' }}
+                  dominantBaseline="central"
+                  style={{ fontSize: '1.1px', fontWeight: 800, fill: '#fff', fontFamily: 'system-ui,sans-serif' }}
                 >
                   {t.tree_id}
                 </text>

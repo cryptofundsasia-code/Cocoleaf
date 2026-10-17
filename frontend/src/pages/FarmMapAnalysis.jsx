@@ -1,16 +1,18 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Upload, Video, Layers, AlertCircle, RefreshCw,
   ZoomIn, ZoomOut, Maximize2, Leaf, Activity,
   CheckCircle, Loader2, TreePine, X, MapPin,
   ShieldCheck, Microscope, BarChart3, Eye, FileText,
+  Pentagon, RotateCcw, Trash2, Check, ListFilter,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useJobs } from '../context/JobContext';
 import { useSearchParams } from 'react-router-dom';
 import * as farmMapService from '../services/farmMapService';
 import GenerateReportModal from '../components/GenerateReportModal';
-import { buildDroneVideoAnalysisData } from '../utils/buildAnalysisData';
+import { buildDroneVideoAnalysisData, buildCroppedMapData } from '../utils/buildAnalysisData';
+import { pointInPolygon } from '../utils/pointInPolygon';
 
 // ── Design tokens ──────────────────────────────────────────────────────────
 const ACCEPTED_VIDEO = '.mp4,.mov,.avi,.mkv,.webm';
@@ -63,7 +65,16 @@ function HealthRing({ healthy, total }) {
 }
 
 // ── Map Viewer canvas ──────────────────────────────────────────────────────
-function MapViewer({ mapImage, trees, selectedTree, onTreeClick }) {
+function MapViewer({
+  mapImage,
+  trees,
+  selectedTree,
+  onTreeClick,
+  boundaryMode = 'normal',
+  boundaryPoints = [],
+  onBoundaryPoint,
+  onBoundaryClose,
+}) {
   const canvasRef    = useRef(null);
   const containerRef = useRef(null);
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
@@ -72,9 +83,34 @@ function MapViewer({ mapImage, trees, selectedTree, onTreeClick }) {
   const treesRef     = useRef(trees);
   const onClickRef   = useRef(onTreeClick);
 
-  useEffect(() => { transformRef.current = transform; },  [transform]);
+  // Drawing state references
+  const hoverPtRef     = useRef(null);
+  const isNearFirstRef = useRef(false);
+  const boundaryModeRef = useRef(boundaryMode);
+  const boundaryPtsRef  = useRef(boundaryPoints);
+  const onPointRef      = useRef(onBoundaryPoint);
+  const onCloseRef      = useRef(onBoundaryClose);
+
+  useEffect(() => { transformRef.current = transform; }, [transform]);
   useEffect(() => { treesRef.current    = trees; },       [trees]);
   useEffect(() => { onClickRef.current  = onTreeClick; }, [onTreeClick]);
+  useEffect(() => { boundaryModeRef.current = boundaryMode; }, [boundaryMode]);
+  useEffect(() => { boundaryPtsRef.current  = boundaryPoints; }, [boundaryPoints]);
+  useEffect(() => { onPointRef.current      = onBoundaryPoint; }, [onBoundaryPoint]);
+  useEffect(() => { onCloseRef.current      = onBoundaryClose; }, [onBoundaryClose]);
+
+  // Continuous animation frame tick for dash & ghost line animation during drawing
+  const [animTick, setAnimTick] = useState(0);
+  useEffect(() => {
+    if (boundaryMode !== 'drawing') return;
+    let animId;
+    const tick = () => {
+      setAnimTick(t => t + 1);
+      animId = requestAnimationFrame(tick);
+    };
+    animId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(animId);
+  }, [boundaryMode]);
 
   const fitView = useCallback(() => {
     const img = mapImage, c = containerRef.current;
@@ -103,7 +139,7 @@ function MapViewer({ mapImage, trees, selectedTree, onTreeClick }) {
     return () => ro.disconnect();
   }, []);
 
-  // Draw
+  // Main Canvas Draw Loop
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !mapImage) return;
@@ -118,9 +154,89 @@ function MapViewer({ mapImage, trees, selectedTree, onTreeClick }) {
     const R    = 14 / scale;
     const FONT = Math.max(7, 10 / scale);
 
+    // ── 1. Draw Field Boundary Layer ───────────────────────────────────────
+    if (boundaryPoints && boundaryPoints.length > 0) {
+      ctx.save();
+
+      // If active mode, fill region OUTSIDE boundary with solid black
+      if (boundaryMode === 'active' && boundaryPoints.length >= 3) {
+        ctx.beginPath();
+        ctx.rect(0, 0, mapImage.width, mapImage.height);
+        ctx.moveTo(boundaryPoints[0].x, boundaryPoints[0].y);
+        for (let i = 1; i < boundaryPoints.length; i++) {
+          ctx.lineTo(boundaryPoints[i].x, boundaryPoints[i].y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#000000';
+        ctx.fill('evenodd');
+      }
+
+      // Dashed animated border
+      ctx.beginPath();
+      ctx.moveTo(boundaryPoints[0].x, boundaryPoints[0].y);
+      for (let i = 1; i < boundaryPoints.length; i++) {
+        ctx.lineTo(boundaryPoints[i].x, boundaryPoints[i].y);
+      }
+      if (boundaryMode === 'active') ctx.closePath();
+
+      const dashOffset = (Date.now() / 40) % 24;
+      ctx.setLineDash([10 / scale, 5 / scale]);
+      ctx.lineDashOffset = -dashOffset / scale;
+      ctx.strokeStyle = boundaryMode === 'active' ? '#22c55e' : '#4ade80';
+      ctx.lineWidth = 3 / scale;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw vertices / corners
+      boundaryPoints.forEach((pt, i) => {
+        const isFirst  = i === 0;
+        const isTarget = isFirst && isNearFirstRef.current && boundaryPoints.length >= 3;
+        const dotR     = (isTarget ? 8 : 5) / scale;
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, dotR, 0, Math.PI * 2);
+        ctx.fillStyle   = isTarget ? '#22c55e' : (isFirst ? '#4ade80' : '#16a34a');
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth   = 2 / scale;
+        ctx.fill();
+        ctx.stroke();
+
+        // Snap indicator ring on first vertex
+        if (isTarget) {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 14 / scale, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(34,197,94,0.6)';
+          ctx.lineWidth   = 2 / scale;
+          ctx.stroke();
+        }
+      });
+
+      // Draw Ghost Line to cursor in drawing mode
+      if (boundaryMode === 'drawing' && hoverPtRef.current && boundaryPoints.length >= 1) {
+        const lastPt   = boundaryPoints[boundaryPoints.length - 1];
+        const targetPt = (isNearFirstRef.current && boundaryPoints.length >= 3)
+          ? boundaryPoints[0]
+          : hoverPtRef.current;
+
+        ctx.beginPath();
+        ctx.moveTo(lastPt.x, lastPt.y);
+        ctx.lineTo(targetPt.x, targetPt.y);
+        ctx.setLineDash([6 / scale, 4 / scale]);
+        ctx.strokeStyle = (isNearFirstRef.current && boundaryPoints.length >= 3)
+          ? '#22c55e'
+          : 'rgba(74, 222, 128, 0.85)';
+        ctx.lineWidth = 2 / scale;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    }
+
+    // ── 2. Draw Trees Layer ────────────────────────────────────────────────
     trees.forEach(tree => {
-      const isSel  = selectedTree?.tree_id === tree.tree_id;
-      const color  = dColor(tree.disease || null);
+      const isSel = selectedTree?.tree_id === tree.tree_id;
+      const color = dColor(tree.disease || null);
 
       // outer glow ring for selected
       if (isSel) {
@@ -156,7 +272,7 @@ function MapViewer({ mapImage, trees, selectedTree, onTreeClick }) {
     });
 
     ctx.restore();
-  }, [mapImage, trees, selectedTree, transform]);
+  }, [mapImage, trees, selectedTree, transform, boundaryMode, boundaryPoints, animTick]);
 
   // Non-passive wheel
   const handleWheel = useCallback((e) => {
@@ -179,28 +295,70 @@ function MapViewer({ mapImage, trees, selectedTree, onTreeClick }) {
   }, [handleWheel]);
 
   const onMouseDown = (e) => {
-    dragStart.current = { active: true, moved: false, mx: e.clientX, my: e.clientY,
-      tx: transformRef.current.x, ty: transformRef.current.y };
+    dragStart.current = {
+      active: true, moved: false, mx: e.clientX, my: e.clientY,
+      tx: transformRef.current.x, ty: transformRef.current.y
+    };
   };
+
   const onMouseMove = (e) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const { x, y, scale } = transformRef.current;
+    const cx = (e.clientX - rect.left - x) / scale;
+    const cy = (e.clientY - rect.top  - y) / scale;
+
+    // Track mouse position in image coordinates for drawing mode
+    if (boundaryModeRef.current === 'drawing') {
+      hoverPtRef.current = { x: cx, y: cy };
+      const pts = boundaryPtsRef.current;
+      if (pts && pts.length >= 3) {
+        const dist = Math.hypot(cx - pts[0].x, cy - pts[0].y);
+        isNearFirstRef.current = dist < (22 / scale);
+      } else {
+        isNearFirstRef.current = false;
+      }
+    }
+
     if (!dragStart.current.active) return;
     const dx = e.clientX - dragStart.current.mx;
     const dy = e.clientY - dragStart.current.my;
     if (!dragStart.current.moved && Math.hypot(dx, dy) > 4) dragStart.current.moved = true;
-    if (dragStart.current.moved)
+    if (dragStart.current.moved) {
       setTransform(t => ({ ...t, x: dragStart.current.tx + dx, y: dragStart.current.ty + dy }));
+    }
   };
+
   const onMouseUp = (e) => {
     const wasDrag = dragStart.current.moved;
     dragStart.current.active = false;
     if (wasDrag) return;
+
     const canvas = canvasRef.current;
-    const rect   = canvas.getBoundingClientRect();
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
     const { x, y, scale } = transformRef.current;
     const cx = (e.clientX - rect.left - x) / scale;
     const cy = (e.clientY - rect.top  - y) / scale;
-    const hit = treesRef.current.find(t => Math.hypot(cx - t.cx_px, cy - t.cy_px) < 18 / scale);
-    onClickRef.current(hit || null);
+
+    if (boundaryModeRef.current === 'drawing') {
+      const pts = boundaryPtsRef.current;
+      if (isNearFirstRef.current && pts && pts.length >= 3) {
+        if (onCloseRef.current) onCloseRef.current();
+      } else {
+        if (onPointRef.current) onPointRef.current({ x: cx, y: cy });
+      }
+    } else {
+      const hit = treesRef.current.find(t => Math.hypot(cx - t.cx_px, cy - t.cy_px) < (18 / scale));
+      onClickRef.current(hit || null);
+    }
+  };
+
+  const getCursorStyle = () => {
+    if (dragStart.current?.moved) return 'grabbing';
+    if (boundaryMode === 'drawing') return 'crosshair';
+    return 'grab';
   };
 
   return (
@@ -208,9 +366,9 @@ function MapViewer({ mapImage, trees, selectedTree, onTreeClick }) {
       style={{ background: 'linear-gradient(135deg,#0f172a 0%,#1e293b 100%)' }}>
 
       <canvas ref={canvasRef} className="absolute inset-0"
-        style={{ cursor: dragStart.current?.moved ? 'grabbing' : 'grab' }}
+        style={{ cursor: getCursorStyle() }}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp}
-        onMouseLeave={() => { dragStart.current.active = false; }} />
+        onMouseLeave={() => { dragStart.current.active = false; hoverPtRef.current = null; }} />
 
       {/* Glass toolbar */}
       <div className="absolute top-3 right-3 flex flex-col gap-1.5 z-10">
@@ -229,7 +387,11 @@ function MapViewer({ mapImage, trees, selectedTree, onTreeClick }) {
       {/* Bottom hint bar */}
       <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-4 py-2
         bg-gradient-to-t from-black/60 to-transparent">
-        <span className="text-white/60 text-xs">Scroll · Drag · Click marker</span>
+        <span className="text-white/60 text-xs">
+          {boundaryMode === 'drawing'
+            ? 'Click to place field corners · Click green start dot or press Enter to finish field'
+            : 'Scroll to zoom · Drag to pan · Click marker'}
+        </span>
         <span className="text-white/40 text-xs">
           {Math.round(transform.scale * 100)}%
         </span>
@@ -359,6 +521,10 @@ const FarmMapAnalysis = () => {
   const [treeCount, setTreeCount] = useState(0);
   const [errorMsg,  setErrorMsg]  = useState('');
 
+  // ── Field Boundary Lasso State ────────────────────────────────────────────
+  const [boundaryMode,   setBoundaryMode]   = useState('normal'); // 'normal' | 'drawing' | 'active'
+  const [boundaryPoints, setBoundaryPoints] = useState([]);      // array of { x, y }
+
   const [selectedTree,   setSelectedTree]   = useState(null);
   const [diseaseResult,  setDiseaseResult]  = useState(null);
   const [diseaseLoading, setDiseaseLoading] = useState(false);
@@ -366,6 +532,51 @@ const FarmMapAnalysis = () => {
   const [detectedGps,       setDetectedGps]       = useState(null); // { lat, lon } extracted from video
   const [showReportModal,   setShowReportModal]   = useState(false);
   const [reportAnalysisData, setReportAnalysisData] = useState(null);
+
+  // Filtered trees inside boundary
+  const visibleTrees = useMemo(() => {
+    if (boundaryMode !== 'active' || boundaryPoints.length < 3) return trees;
+    return trees.filter(t => pointInPolygon(t.cx_px, t.cy_px, boundaryPoints));
+  }, [trees, boundaryMode, boundaryPoints]);
+
+  // Boundary Handlers
+  const handleBoundaryPoint = useCallback((pt) => {
+    setBoundaryPoints(prev => [...prev, pt]);
+  }, []);
+
+  const handleBoundaryClose = useCallback(() => {
+    if (boundaryPoints.length >= 3) {
+      setBoundaryMode('active');
+      setSelectedTree(null);
+    }
+  }, [boundaryPoints.length]);
+
+  const handleBoundaryRedraw = useCallback(() => {
+    setBoundaryMode('drawing');
+    setBoundaryPoints([]);
+    setSelectedTree(null);
+  }, []);
+
+  const handleBoundaryClear = useCallback(() => {
+    setBoundaryMode('normal');
+    setBoundaryPoints([]);
+    setSelectedTree(null);
+  }, []);
+
+  // Keyboard shortcut listener for Esc (cancel) & Enter (complete)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (boundaryMode === 'drawing') {
+        if (e.key === 'Escape') {
+          handleBoundaryClear();
+        } else if (e.key === 'Enter' && boundaryPoints.length >= 3) {
+          handleBoundaryClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [boundaryMode, boundaryPoints.length, handleBoundaryClear, handleBoundaryClose]);
 
   // ── Polling ───────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -437,6 +648,7 @@ const FarmMapAnalysis = () => {
     if (!videoFile) return;
     setPhase('processing');
     setErrorMsg(''); setSelectedTree(null); setDiseaseResult(null); setMapImage(null); setTrees([]);
+    setBoundaryMode('normal'); setBoundaryPoints([]);
     try {
       const { session_id } = await farmMapService.startFarmMap(videoFile);
       setSessionId(session_id);
@@ -481,36 +693,24 @@ const FarmMapAnalysis = () => {
     setPhase('idle'); setVideoFile(null); setSessionId(null);
     setProgressData({ stage: 'stitch', status: 'queued', progress: 0, detail: '' });
     setMapImage(null); setTrees([]); setSelectedTree(null); setDiseaseResult(null); setErrorMsg(''); setDetectedGps(null);
+    setBoundaryMode('normal'); setBoundaryPoints([]);
   };
 
-  // ── Compress orthomosaic + build report analysisData ─────────────────────
+  // ── Compress/crop orthomosaic + build report analysisData ───────────────
   const handleGenerateReport = useCallback(() => {
-    let mapData = null;
-    if (mapImage) {
-      try {
-        const canvas = document.createElement('canvas');
-        const maxW   = 1400;
-        const scale  = Math.min(1, maxW / mapImage.width);
-        canvas.width  = Math.round(mapImage.width  * scale);
-        canvas.height = Math.round(mapImage.height * scale);
-        canvas.getContext('2d').drawImage(mapImage, 0, 0, canvas.width, canvas.height);
-        mapData = {
-          src: canvas.toDataURL('image/jpeg', 0.75),
-          w:   mapImage.width,
-          h:   mapImage.height,
-        };
-      } catch (_e) {
-        // canvas tainted (cross-origin) — skip map image
-      }
-    }
-    setReportAnalysisData(buildDroneVideoAnalysisData(trees, detectedGps, mapData));
+    const { mapData, croppedTrees, boundaryPointsPct } = buildCroppedMapData(
+      mapImage,
+      visibleTrees,
+      boundaryMode === 'active' ? boundaryPoints : null
+    );
+    setReportAnalysisData(buildDroneVideoAnalysisData(croppedTrees, detectedGps, mapData, boundaryPointsPct));
     setShowReportModal(true);
-  }, [mapImage, trees, detectedGps]);
+  }, [mapImage, visibleTrees, detectedGps, boundaryMode, boundaryPoints]);
 
-  // ── Derived stats ──────────────────────────────────────────────────────────
-  const healthyCount    = trees.filter(t => t.disease === 'Healthy').length;
-  const atRiskCount     = trees.filter(t => t.disease && t.disease !== 'Healthy').length;
-  const unanalysedCount = trees.filter(t => !t.disease).length; // 0 when frame-based pipeline ran
+  // ── Derived stats based on visible (filtered) trees ────────────────────────
+  const healthyCount    = visibleTrees.filter(t => t.disease === 'Healthy').length;
+  const atRiskCount     = visibleTrees.filter(t => t.disease && t.disease !== 'Healthy').length;
+  const unanalysedCount = visibleTrees.filter(t => !t.disease).length; // 0 when frame-based pipeline ran
 
   // ═══════════════════════════════════════════════════════════════════════════
   return (
@@ -534,7 +734,7 @@ const FarmMapAnalysis = () => {
 
         {phase !== 'idle' && (
           <div className="flex items-center gap-2">
-            {phase === 'done' && trees.length > 0 && (
+            {phase === 'done' && visibleTrees.length > 0 && (
               <button
                 onClick={handleGenerateReport}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white transition"
@@ -723,12 +923,81 @@ const FarmMapAnalysis = () => {
           {/* ── Map area ─────────────────────────────────────────────────── */}
           <div className="flex flex-col gap-2 flex-1 min-w-0 min-h-0">
 
+            {/* Field Boundary Selection Toolbar */}
+            <div className="flex items-center justify-between bg-white dark:bg-gray-800 rounded-xl px-3 py-2 border border-gray-200 dark:border-gray-700 shadow-sm flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+                  <Pentagon size={14} className={boundaryMode === 'active' ? 'text-green-500' : 'text-gray-400'} />
+                  Field Boundary:
+                </span>
+                {boundaryMode === 'normal' && (
+                  <span className="text-xs text-gray-400">Showing all {trees.length} detected trees</span>
+                )}
+                {boundaryMode === 'drawing' && (
+                  <span className="text-xs text-green-600 dark:text-green-400 font-medium animate-pulse flex items-center gap-1">
+                    ● Click corners ({boundaryPoints.length} points) — Click first green dot to close
+                  </span>
+                )}
+                {boundaryMode === 'active' && (
+                  <span className="text-xs font-bold text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30 px-2 py-0.5 rounded-md border border-green-200 dark:border-green-800">
+                    Active Field: {visibleTrees.length} of {trees.length} trees inside
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {boundaryMode === 'normal' && (
+                  <button
+                    onClick={handleBoundaryRedraw}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-green-500 hover:bg-green-600 text-white transition shadow-sm"
+                  >
+                    <Pentagon size={12} /> Mark Field Area
+                  </button>
+                )}
+
+                {boundaryMode === 'drawing' && (
+                  <>
+                    <button
+                      onClick={handleBoundaryClose}
+                      disabled={boundaryPoints.length < 3}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-green-500 hover:bg-green-600 text-white disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm"
+                    >
+                      <Check size={12} /> Complete ({boundaryPoints.length})
+                    </button>
+                    <button
+                      onClick={handleBoundaryClear}
+                      className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+                    >
+                      <X size={12} /> Cancel
+                    </button>
+                  </>
+                )}
+
+                {boundaryMode === 'active' && (
+                  <>
+                    <button
+                      onClick={handleBoundaryRedraw}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 transition"
+                    >
+                      <RotateCcw size={12} /> Redraw Field
+                    </button>
+                    <button
+                      onClick={handleBoundaryClear}
+                      className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+                    >
+                      <Trash2 size={12} /> Clear Boundary
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
             {/* Map status bar */}
             <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
               <span className="inline-flex items-center gap-1.5 bg-green-500/10 text-green-700 dark:text-green-400
                 border border-green-200 dark:border-green-800 rounded-full text-xs font-semibold px-3 py-1">
                 <CheckCircle size={11} />
-                {treeCount} trees detected
+                {visibleTrees.length} trees {boundaryMode === 'active' ? 'in field' : 'detected'}
               </span>
               {atRiskCount > 0 && (
                 <span className="inline-flex items-center gap-1.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400
@@ -749,8 +1018,14 @@ const FarmMapAnalysis = () => {
             {/* Canvas */}
             <div className="flex-1 min-h-0 h-[50vh] lg:h-auto rounded-2xl overflow-hidden shadow-2xl">
               <MapViewer
-                mapImage={mapImage} trees={trees}
-                selectedTree={selectedTree} onTreeClick={t => { setSelectedTree(t); setDiseaseError(''); }}
+                mapImage={mapImage}
+                trees={visibleTrees}
+                selectedTree={selectedTree}
+                onTreeClick={t => { setSelectedTree(t); setDiseaseError(''); }}
+                boundaryMode={boundaryMode}
+                boundaryPoints={boundaryPoints}
+                onBoundaryPoint={handleBoundaryPoint}
+                onBoundaryClose={handleBoundaryClose}
               />
             </div>
           </div>
@@ -765,10 +1040,12 @@ const FarmMapAnalysis = () => {
                 <p className="text-sm font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
                   <BarChart3 size={15} className="text-green-500" /> Farm Health
                 </p>
-                <span className="text-xs text-gray-400">{treeCount} total</span>
+                <span className="text-xs text-gray-400 font-medium">
+                  {boundaryMode === 'active' ? `${visibleTrees.length} in field (${treeCount} total)` : `${treeCount} total`}
+                </span>
               </div>
               <div className="flex items-center gap-4">
-                <HealthRing healthy={healthyCount} total={treeCount} />
+                <HealthRing healthy={healthyCount} total={visibleTrees.length} />
                 <div className="flex-1 space-y-1.5">
                   {[
                     { label: 'Healthy',     value: healthyCount,    color: '#16a34a', bg: 'rgba(22,163,74,0.1)' },
@@ -784,9 +1061,58 @@ const FarmMapAnalysis = () => {
               </div>
             </div>
 
-            {/* Empty state */}
+            {/* Trees List in Field Area */}
+            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-3.5 flex-shrink-0 flex flex-col max-h-52">
+              <div className="flex items-center justify-between mb-2 flex-shrink-0">
+                <p className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wide flex items-center gap-1.5">
+                  <ListFilter size={13} className="text-green-500" />
+                  {boundaryMode === 'active' ? 'Trees in Field' : 'Detected Trees'} ({visibleTrees.length})
+                </p>
+                {boundaryMode === 'active' && (
+                  <span className="text-[10px] text-green-600 dark:text-green-400 font-semibold bg-green-50 dark:bg-green-900/30 px-1.5 py-0.5 rounded border border-green-200 dark:border-green-800">
+                    Field Filtered
+                  </span>
+                )}
+              </div>
+
+              <div className="overflow-y-auto space-y-1 pr-1 flex-1 min-h-0 text-xs">
+                {visibleTrees.length === 0 ? (
+                  <p className="text-center text-gray-400 dark:text-gray-500 py-3 italic">
+                    No trees inside selected field boundary
+                  </p>
+                ) : (
+                  visibleTrees.map(tree => {
+                    const isSel = selectedTree?.tree_id === tree.tree_id;
+                    return (
+                      <button
+                        key={tree.tree_id}
+                        onClick={() => { setSelectedTree(tree); setDiseaseError(''); }}
+                        className={`w-full flex items-center justify-between p-1.5 rounded-lg transition-all text-left ${
+                          isSel
+                            ? 'bg-green-50 dark:bg-green-900/30 border border-green-300 dark:border-green-700'
+                            : 'hover:bg-gray-50 dark:hover:bg-gray-700/50 border border-transparent'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                            style={{ backgroundColor: dColor(tree.disease) }}
+                          />
+                          <span className="font-semibold text-gray-800 dark:text-gray-200">
+                            Tree #{tree.tree_id}
+                          </span>
+                        </div>
+                        <DiseaseBadge disease={tree.disease} size="sm" />
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Empty state when no tree selected */}
             {!selectedTree && (
-              <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6
+              <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5
                 text-center flex-shrink-0 space-y-3">
                 <div className="w-12 h-12 mx-auto rounded-xl bg-gray-50 dark:bg-gray-700 flex items-center justify-center">
                   <Eye size={22} className="text-gray-300 dark:text-gray-600" />
@@ -794,7 +1120,7 @@ const FarmMapAnalysis = () => {
                 <div>
                   <p className="text-sm font-semibold text-gray-600 dark:text-gray-400">No tree selected</p>
                   <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 leading-relaxed">
-                    Click any numbered marker on the map to see its disease result instantly
+                    Click any marker on map or tree in list to inspect disease result
                   </p>
                 </div>
               </div>

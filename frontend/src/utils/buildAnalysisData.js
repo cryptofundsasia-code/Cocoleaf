@@ -134,11 +134,12 @@ export function buildDroneImageAnalysisData(diResults) {
 /**
  * Builds analysisData from FarmMapAnalysis trees + optional GPS + optional compressed map.
  *
- * @param {Array}  trees    - Tree objects: { tree_id, cx_px, cy_px, disease, disease_confidence, crop_image }
- * @param {Object} gps      - { lat, lon } GPS coords extracted from video
- * @param {Object} mapData  - { src, w, h } — compressed JPEG data URL + original map dimensions
+ * @param {Array}  trees          - Tree objects: { tree_id, cx_px, cy_px, disease, disease_confidence, crop_image }
+ * @param {Object} gps            - { lat, lon } GPS coords extracted from video
+ * @param {Object} mapData        - { src, w, h } — compressed JPEG data URL + original map dimensions
+ * @param {Array}  boundaryPoints - Array of { x, y } pixel coordinates of farm boundary polygon
  */
-export function buildDroneVideoAnalysisData(trees, gps, mapData = null) {
+export function buildDroneVideoAnalysisData(trees, gps, mapData = null, boundaryPoints = null) {
   // crop_image = base64 from live ML run; crop_url = Cloudinary URL from saved detection
   const cropSrc = (t) => t?.crop_image || t?.crop_url || null;
 
@@ -176,15 +177,23 @@ export function buildDroneVideoAnalysisData(trees, gps, mapData = null) {
       crop_image:         cropSrc(t),
     }));
 
-  // Tree positions as percentages of original map dimensions for the overlay rendering
+  // Tree positions as percentages of original map width for accurate SVG overlay rendering
   const treesForMap = (mapData && mapData.w && mapData.h)
     ? trees.map(t => ({
         tree_id: t.tree_id,
         cx_pct:  (t.cx_px / mapData.w) * 100,
-        cy_pct:  (t.cy_px / mapData.h) * 100,
+        cy_pct:  (t.cy_px / mapData.w) * 100,
         disease: t.disease || null,
       }))
     : [];
+
+  // Boundary points converted to SVG percentage scale
+  const boundaryPointsPct = (mapData && mapData.w && boundaryPoints && boundaryPoints.length >= 3)
+    ? boundaryPoints.map(pt => ({
+        x: (pt.x / mapData.w) * 100,
+        y: (pt.y / mapData.w) * 100,
+      }))
+    : null;
 
   return {
     analysisType:   'drone-video',
@@ -195,11 +204,129 @@ export function buildDroneVideoAnalysisData(trees, gps, mapData = null) {
     annotatedImages,
     gps: gps ? { lat: gps.lat, lon: gps.lon, source: 'video' } : null,
     // Map + per-tree data
-    mapImage:    mapData?.src   || null,
-    mapWidth:    mapData?.w     || null,
-    mapHeight:   mapData?.h     || null,
+    mapImage:          mapData?.src   || null,
+    mapWidth:          mapData?.w     || null,
+    mapHeight:         mapData?.h     || null,
     treesForMap,
+    boundaryPointsPct,
     affectedTrees,
     allTrees,
+  };
+}
+
+/**
+ * Crops a mapImage HTML Image element to a boundary polygon bounding box
+ * (with padding), masks out external pixels to black, and returns:
+ * - mapData: { src (dataURL), w, h }
+ * - croppedTrees: trees with adjusted cx_px, cy_px in the cropped image space
+ * - boundaryPointsPct: boundary points converted to percentage of cropped width
+ */
+export function buildCroppedMapData(mapImage, trees, boundaryPoints) {
+  if (!mapImage) return { mapData: null, croppedTrees: trees, boundaryPointsPct: null };
+
+  const origW = mapImage.naturalWidth || mapImage.width;
+  const origH = mapImage.naturalHeight || mapImage.height;
+
+  if (!boundaryPoints || boundaryPoints.length < 3) {
+    const maxW = 1400;
+    const scale = Math.min(1, maxW / origW);
+    const w = Math.round(origW * scale);
+    const h = Math.round(origH * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(mapImage, 0, 0, w, h);
+    return {
+      mapData: { src: canvas.toDataURL('image/jpeg', 0.8), w, h },
+      croppedTrees: trees,
+      boundaryPointsPct: null,
+    };
+  }
+
+  // Polygon bounding box
+  const xs = boundaryPoints.map(p => p.x);
+  const ys = boundaryPoints.map(p => p.y);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+
+  const bw = maxX - minX;
+  const bh = maxY - minY;
+
+  // Add 6% padding around bounding box
+  const padX = Math.max(15, bw * 0.06);
+  const padY = Math.max(15, bh * 0.06);
+
+  const cropX = Math.max(0, Math.floor(minX - padX));
+  const cropY = Math.max(0, Math.floor(minY - padY));
+  const cropW = Math.min(origW - cropX, Math.ceil(bw + padX * 2));
+  const cropH = Math.min(origH - cropY, Math.ceil(bh + padY * 2));
+
+  // Scale output so max width is 1400px
+  const maxW = 1400;
+  const scale = Math.min(1, maxW / cropW);
+  const outW = Math.round(cropW * scale);
+  const outH = Math.round(cropH * scale);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d');
+
+  // Solid black background
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, outW, outH);
+
+  // Draw cropped section of mapImage
+  ctx.drawImage(
+    mapImage,
+    cropX, cropY, cropW, cropH,
+    0, 0, outW, outH
+  );
+
+  // Mask area outside boundary polygon to solid black
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.beginPath();
+  ctx.rect(0, 0, cropW, cropH);
+  ctx.moveTo(boundaryPoints[0].x - cropX, boundaryPoints[0].y - cropY);
+  for (let i = 1; i < boundaryPoints.length; i++) {
+    ctx.lineTo(boundaryPoints[i].x - cropX, boundaryPoints[i].y - cropY);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#000000';
+  ctx.fill('evenodd');
+
+  // Green dashed border around field boundary
+  ctx.beginPath();
+  ctx.moveTo(boundaryPoints[0].x - cropX, boundaryPoints[0].y - cropY);
+  for (let i = 1; i < boundaryPoints.length; i++) {
+    ctx.lineTo(boundaryPoints[i].x - cropX, boundaryPoints[i].y - cropY);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = '#22c55e';
+  ctx.lineWidth = Math.max(2, cropW / 350);
+  ctx.setLineDash([8, 4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Adjust tree positions to cropped map space
+  const croppedTrees = trees.map(t => ({
+    ...t,
+    cx_px: (t.cx_px - cropX) * scale,
+    cy_px: (t.cy_px - cropY) * scale,
+  }));
+
+  // Boundary points in percentage of outW for SVG overlay
+  const boundaryPointsPct = boundaryPoints.map(p => ({
+    x: ((p.x - cropX) / cropW) * 100,
+    y: ((p.y - cropY) / cropW) * 100,
+  }));
+
+  return {
+    mapData: { src: canvas.toDataURL('image/jpeg', 0.85), w: outW, h: outH },
+    croppedTrees,
+    boundaryPointsPct,
   };
 }
