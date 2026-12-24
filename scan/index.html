@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cocoleaf · Sức khỏe vườn dừa</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap">
+<a class="logo" href="#quet"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#09704f"/><path fill="#bdf786" d="M10 30Q5 10 31 8Q32 33 13 30L26 14Z"/></svg>Cocoleaf</a>
+<nav></nav><button id="help" aria-label="Hướng dẫn"></button>
+</div></header>
+<main class="wrap">
+<section id="hero"><small>QUẢN LÝ SỨC KHỎE VƯỜN DỪA</small><h1></h1><div id="desc"></div><div class="scope"><i></i></div></section>
+<div id="work"><article id="upload">
+<div class="line"><h2 id="source"></h2><button id="status"></button></div>
+<div id="drop">
+<div id="symbol"></div><h3></h3><div id="hint"></div>
+<button class="primary" id="pick"></button>
+<input type="file" hidden id="input"><input type="file" hidden id="camera" accept="image/*" capture="environment">
+<button id="photo"></button>
+</div>
+<div class="line" id="demo"></div>
+</article>
+<article id="guide"><div class="line"><h2>Nhóm dấu hiệu</h2><span class="count">04</span></div><div id="classes"></div></article>
+</div>
+<p id="msg" role="status"></p>
+<section id="library" hidden></section>
+<article id="history"><div class="line"><h2></h2><button id="more">Tất cả báo cáo →</button></div>
+<div id="filter"><input type="search" placeholder="Tìm tên ảnh hoặc dấu hiệu…" aria-label="Tìm báo cáo"><button id="csv">Xuất CSV</button></div>
+<div id="rows"></div></article>
+<footer>Cocoleaf · Kết quả chỉ hỗ trợ sàng lọc. Hãy kiểm tra tại vườn trước khi xử lý.</footer>
+</main>
+<dialog><button id="close" aria-label="Đóng">×</button><div id="detail"></div></dialog>
+<script src="app.js"></script>
+</html>

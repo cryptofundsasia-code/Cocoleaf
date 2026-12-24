@@ -1,3 +1,7 @@
+## [Cocoleaf · Quét lá dừa bằng tiếng Việt](scan/README.md)
+
+Chạy `python scan/build.py` và mở `Cocoleaf.html` để quét màu, ghép khung hình drone và quản lý báo cáo tại máy. Phân đoạn bệnh cần máy chủ cục bộ và trọng số bốn lớp riêng. [Xem cách chạy và huấn luyện](scan/README.md).
+
 # Coco-Guard — Coconut Leaf Disease Detection
 
 A full-stack AI-powered platform for detecting diseases in coconut tree plantations using drone imagery, machine learning, and computer vision.
