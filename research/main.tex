@@ -1,0 +1,185 @@
+\documentclass[conference,letterpaper]{IEEEtran}
+\usepackage{amsmath,graphicx,booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdfauthor={Long Ngo},pdftitle={GIS as Latent Context in Cocoleaf}}
+\begin{document}
+\title{GIS as Latent Context in Cocoleaf:\\A Spatial Holdout Study in Vinh Long, Vietnam}
+\author{\IEEEauthorblockN{Long Ngo}
+\IEEEauthorblockA{Independent Researcher, Vietnam\\
+\href{mailto:nhdlong@vnuhcm.edu.vn}{nhdlong@vnuhcm.edu.vn}\\
+Author preprint, version 2, 25 December 2026. Not peer reviewed.}}
+\maketitle
+\begin{abstract}
+Can a geographic information system supply useful context to an image classifier without direct environmental measurements at a query site? We separate this question into two tests. A radial basis encoder estimates reported coconut cover in four spatially held-out blocks of 31 administrative units each. Mean absolute error is 12.10 percentage points, compared with 14.42 for nearest-neighbor interpolation. A second experiment combines the estimated context with a synthetic visual cue. Across 200 replicates, adding context reduces average log loss from 0.539 to 0.500 when the simulated geographic association agrees with the model. Loss increases to 0.613 under independence and 0.724 under reversal. A conditional information identity explains the trade-off. The experiments demonstrate a computationally feasible context layer. Its diagnostic value for real coconut leaves remains untested.
+\end{abstract}
+\begin{IEEEkeywords}
+geographic information systems, latent representation, spatial validation, coconut cultivation, human feedback
+\end{IEEEkeywords}
+\section{Introduction}
+A farmer may photograph a leaf in one orchard and send it to an agronomist in another province. The image, the location of the tree and the reviewer's network address describe different things. Assigning the reviewer's location to a plant would move evidence between environments.
+
+Cocoleaf asks whether orchard location can enter inference without asking the grower to interpret a map. The coordinates and mapped attributes are observed. We use \emph{latent context} for an internal representation computed from coordinates and a fitted spatial model. Its scalar readout estimates a quantity withheld at the query site. The representation has no causal interpretation.
+
+Geographic priors can complement visual scores in fine-grained classification \cite{geo}. SatCLIP learns location representations by aligning coordinates with satellite imagery \cite{sat}. We study a smaller, inspectable encoder with a limited geographic dataset. Spatial dependence motivates testing on whole blocks \cite{blocks}. A random split among neighboring locations would measure a different form of generalization.
+
+We distinguish three tasks: reconstructing a reported geographic attribute, testing fusion against a controlled label generator, and tracing a human correction in a browser. Only the first uses observed target values. The second provides controlled counterexamples. The third illustrates how an application could preserve feedback provenance.
+
+\begin{figure}[t]
+\centering\includegraphics[width=.97\columnwidth]{architecture.pdf}
+\caption{Two evaluation paths. Query cover is withheld from the encoder. A synthetic visual cue and the inferred geographic state enter the fusion rule.}
+\label{fig:arch}
+\end{figure}
+\section{Study Area and Data}
+We use the Vinh Long layer of CocoMap in the Vietnamese Mekong Delta, snapshot of 24 December 2026 \cite{map}. The dataset contains 124 named communes and wards, four annual summaries and a separate December 2026 entry. We filter by the 2026 annual period, then join records to polygons by unique locality name. The monthly snapshot is excluded. This is spatial interpolation within one reporting period.
+
+The table reports 123,858.87 ha of coconut area. The unweighted mean of the reported cover field is 21.75\%, its maximum is 79.9\%, and 20 units report zero. We retain zeros as recorded. Their interpretation requires independent verification. Each locality receives equal evaluation weight. The target is the share of land under coconut cultivation, distinct from disease prevalence.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.97\textwidth]{area.pdf}
+\caption{Vinh Long study area. (a) Four geographic test blocks. (b) Reported annual cover from CocoMap. (c) Predictions assembled from spatial holdouts. Both cover maps share the same scale. Each polygon receives one value.}
+\label{fig:area}
+\end{figure*}
+\section{Model and Algorithms}
+\subsection{Spatial representation}
+For each unit take the midpoint of the bounding box across all polygon parts. Midpoints range from $105.734$ to $106.738$ degrees east and $9.564$ to $10.302$ degrees north. This summary can lie outside a concave polygon. We use it for distances only. The browser uses an interior-point check for its representative pin.
+
+For longitude $u$ and latitude $v$ in degrees use a local planar approximation in kilometers:
+\begin{equation}
+s=111.32\big((u-106)\cos(10^\circ),v-10\big).
+\end{equation}
+Sort locations west to east and bisect at equal count. Within each half sort south to north and split again. Each fold uses 93 training locations $T$ and their cover values $c$. Only geometry from the 31 held-out units enters the encoder.
+
+Define hidden features $\phi_j(s)$ for $j\in T$ and training kernel $K_{ij}=\phi_j(s_i)$:
+\begin{equation}
+\phi_j(s)=\exp\!\left(-\frac{\|s-s_j\|^2}{2h^2}\right).
+\end{equation}
+With training mean $\bar c_T$, bandwidth $h=15$ km and regularizer $\eta=0.1$, solve
+\begin{align}
+(K+\eta I)\beta &= c_T-\bar c_T\mathbf{1},\\
+z(s)&=\operatorname{clip}_{[0,100]}\left(\bar c_T+\phi(s)^\top\beta\right).
+\end{align}
+The Gaussian kernel is positive semidefinite. Positive $\eta$ makes the system invertible. A dense solve costs $O(|T|^3)$ time and $O(|T|^2)$ memory. The readout needs $|T|$ kernel evaluations per query. We avoid an explicit inverse.
+
+\subsection{Spatial controls}
+Compare the training mean, an affine least-squares plane in east and north coordinates, and the closest training midpoint. Use identical folds and clip predictions to $[0,100]$. For $e_i=z_i-c_i$ and $N=124$, report
+\begin{equation}
+\mathrm{MAE}=\frac{1}{N}\sum_i|e_i|,\quad
+\mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_i e_i^2}.
+\end{equation}
+Vary bandwidth and reverse the order of the two geographic splits as descriptive sensitivity analyses. There is no separate tuning set or claim of an optimal bandwidth.
+
+\subsection{Controlled fusion}
+A binary simulation avoids interpreting cultivation statistics as disease labels. At locality $i$, generate a hypothetical label $Y$ and scalar image proxy $X$:
+\begin{align}
+P(Y=1\mid i)&=\sigma\big(a(c_i-20)/20\big),\\
+X\mid Y&\sim\mathcal{N}\big(0.6(2Y-1),1\big).
+\end{align}
+Here $\sigma(t)=1/(1+\exp(-t))$. Fix reference cover and scale at 20 percentage points. Use $a=0.8,0,-0.8$ for aligned, null and reversed association. These slopes have no agronomic interpretation.
+
+The Gaussian log likelihood ratio is $1.2X$. A fixed visual control uses an equal prior. Fusion adds spatial log odds:
+\begin{equation}
+\hat p_\lambda=\sigma\big(1.2X+\lambda(z_i-20)/20\big).
+\end{equation}
+Compare $\lambda=0$ and $0.8$. An oracle uses $a$ and actual $c_i$ in place of $\lambda$ and $z_i$. It is an unavailable reference. The visual control is deliberately fixed rather than calibrated to marginal prevalence. A gain can therefore include an intercept change.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.97\textwidth]{diagnostics.pdf}
+\caption{Left, observed versus held-out cover. The dotted diagonal denotes perfect agreement. Right, mean log loss in synthetic replicates. A positive geographic weight hurts when the assumed association disappears or reverses. Lower loss is better.}
+\label{fig:diag}
+\end{figure*}
+\subsection{When can context help?}
+Let $L(q)$ be expected negative log probability of the realized label in natural units \cite{score}. Optimal log risks equal conditional entropies. Therefore
+\begin{equation}
+L^*(X)-L^*(X,Z)=I(Y;Z\mid X)\geq 0.
+\end{equation}
+Indeed, the difference is the expectation of the log ratio $p(Y\mid X,Z)/p(Y\mid X)$. Conditioning on $X,Z$ yields a nonnegative Kullback-Leibler divergence. Equality holds under conditional independence. For a fitted fusion distribution $q$, subtract its excess risk:
+\begin{align}
+L^*(X)-L(q)&=I(Y;Z\mid X)-D_q,\\
+D_q&=E_{X,Z}\left[D_{\mathrm{KL}}(p(\cdot\mid X,Z)\Vert q)\right].
+\end{align}
+The fitted model beats an optimal image-only predictor precisely when information gain exceeds approximation error. This identity does not imply positive information for actual disease labels. The fixed experimental control need not attain $L^*(X)$.
+
+\subsection{Reproducible procedure}
+\noindent\textbf{Algorithm 1. Spatial cross-fitting and paired simulation}
+\begin{enumerate}
+\item Join annual rows and polygons. Verify one row per name. Form four blocks using geometry alone.
+\item Train on each block's complement. Store its cover estimates and three controls. Freeze the assembled vector $z$ before generating labels.
+\item Generate 200 replicates with 20 proxy observations per unit. Seed NumPy's default generator with 20261225. Reuse uniform and Gaussian draws across slopes. Evaluate all models on the same observations.
+\item Compute replicate mean log loss and accuracy at a threshold of 0.5. Subtract visual loss from fused loss. Report empirical quantiles of the paired differences.
+\end{enumerate}
+\section{Results}
+\begin{table}[t]
+\caption{Held-out cover error in percentage points}
+\label{tab:geo}\centering
+\begin{tabular}{lrr}
+\toprule
+Estimator & MAE & RMSE\\
+\midrule
+Training mean & 23.85 & 28.17\\
+Affine plane & 30.46 & 34.17\\
+Nearest midpoint & 14.42 & 21.27\\
+Spatial encoder, 15 km & 12.10 & 15.55\\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Observed geographic target}
+Table~\ref{tab:geo} shows a 2.32 point MAE reduction relative to nearest midpoint. Block errors were 9.69, 12.60, 13.82 and 12.28 points. The encoder lost to nearest midpoint in block 2 (12.60 versus 11.78). The central high-cover belt in Fig.~\ref{fig:area} is visibly smoothed. Some recorded zeros receive positive estimates in Fig.~\ref{fig:diag}.
+
+MAE rose to 17.13 points at 8 km and 13.00 at 30 km. Splitting first by latitude and then by longitude gave 13.68 at 15 km. The short bandwidth lost to the main nearest-neighbor control. Performance depends on the chosen spatial scale.
+
+\begin{table}[t]
+\caption{Synthetic stress tests. Entries give log loss in nats / accuracy in percent.}
+\label{tab:sim}\centering\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+Scenario & Visual proxy & Fused & Oracle\\
+\midrule
+Aligned & 0.539 / 72.70 & 0.500 / 75.49 & 0.471 / 77.50\\
+Null & 0.539 / 72.72 & 0.613 / 68.88 & 0.539 / 72.72\\
+Reversed & 0.539 / 72.67 & 0.724 / 62.28 & 0.470 / 77.45\\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Synthetic classification}
+Each scenario contains 496,000 generated observations in 200 replicates. Table~\ref{tab:sim} shows a 2.79 point gain in accuracy under alignment and a 10.39 point decline under reversal. The middle 95\% of replicate loss differences was $[-0.053,-0.024]$ for alignment, $[0.056,0.090]$ for independence and $[0.171,0.199]$ for reversal. These ranges quantify generator variability conditional on the map. They are not confidence intervals for farms or diseases.
+\section{Human Feedback and Deployment}
+\subsection{A separate browser exercise}
+Cocoleaf preserves point source, locality, time, initial scores and review status. GPS requires consent. IP lookup only suggests a network region. Selecting a locality cannot verify a tree. The browser uses synthetic scores and does not apply the experimental encoder as a plant diagnostic.
+
+For visual scores $p$, reviewed local counts $n$, and pseudo-counts $\alpha=(1.6,1.2,0.8,0.4)$, compute
+\begin{align}
+g_k&=(\alpha_k+n_k)/(4+\textstyle\sum_j n_j),\\
+P_k&=\frac{p_k(4g_k)^w}{\sum_j p_j(4g_j)^w}.
+\end{align}
+Class order is potassium deficiency, magnesium deficiency, yellow patches and beetle damage. Symptoms can overlap in practice. This illustration treats them as mutually exclusive. With $w=0.6$, $p=(0.42,0.35,0.15,0.08)$ and no reviews in Phu Tuc, the magnesium score is 34.72\%. One simulated magnesium review raises the next identical example to 43.35\%. The original result remains in the log. A changed score alone does not establish correctness.
+
+\subsection{Preferences and reinforcement learning}
+A reviewer can correct a class or compare explanations. To separate the signals, estimate the probability of preferring B from votes $v_A,v_B$ as $(v_B+1)/(v_A+v_B+2)$. Votes never update $n$. This is a smoothed comparison.
+
+In a future system let $u$ denote case context and $d$ a request for additional evidence. Pairwise choices could train a reward model through
+\begin{equation}
+P(d_1\succ d_2\mid u)=\sigma(R(u,d_1)-R(u,d_2)).
+\end{equation}
+A policy could maximize expected reward less the cost of obtaining evidence, subject to independent expert checks. This requires logged actions, selection probabilities, outcomes and safeguards against correlated votes. Reinforcement learning from human feedback \cite{rl} remains a proposed extension.
+
+\section{Limitations and Field Protocol}
+The study uses one administrative snapshot. We have no independent audit of annual totals. Midpoint distances omit waterways, salinity and farm boundaries. Folds have no buffer along shared borders. Their training samples overlap. The four errors are not independent replications. The simulation imposes a relationship between labels and cover. It cannot represent differences in variety, management, image quality or reporting behavior.
+
+\newpage A prospective study should record orchard and tree identifiers with consent, group repeated images of each tree and obtain independently adjudicated diagnoses. Reserve a later season and entire orchards for testing. Fit the encoder and calibrate fusion weights inside training. Compare calibrated image scores, a prevalence-adjusted intercept, shuffled coordinates and spatial fusion on the same cases. Report log loss, calibration, macro-F1 and recall by region with uncertainty from orchard-level resampling.
+
+Retain a random audit sample alongside actively selected cases. Suppress geographic adjustment when location is unreliable or local performance degrades. Remove precise coordinates before publishing records. Assess explanations separately for factual errors and usefulness before policy optimization.
+
+\section{Conclusion}
+A spatially held-out encoder supplied an interpretable scalar to a second model without reading the query unit's cover. The controlled experiment showed both benefit and harm. A field claim requires evidence that geography carries information about verified symptoms after conditioning on the image.
+
+\section*{Declarations and Reproducibility}
+Long Ngo conducted the research independently and received no funding from any organization. Contact: \href{mailto:nhdlong@vnuhcm.edu.vn}{nhdlong@vnuhcm.edu.vn}. The \href{https://github.com/cryptofundsasia-code/Cocoleaf/tree/main/research}{Cocoleaf research directory} contains the script, predictions, figures and manuscript. Project code uses the MIT license. External data retain their own terms.
+\begin{thebibliography}{9}
+\bibitem{geo} O. Mac Aodha, E. Cole, and P. Perona, \textquotedblleft Presence-only geographical priors for fine-grained image classification,\textquotedblright\ in \emph{Proc. IEEE/CVF ICCV}, 2019.
+\bibitem{sat} K. Klemmer, E. Rolf, C. Robinson, L. Mackey, and M. Ru{\ss}wurm, \textquotedblleft SatCLIP: Global, general-purpose location embeddings with satellite imagery,\textquotedblright\ \href{https://arxiv.org/abs/2311.17179}{arXiv:2311.17179}, 2023.
+\bibitem{blocks} D. R. Roberts et al., \textquotedblleft Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,\textquotedblright\ \emph{Ecography}, vol. 40, pp. 913--929, 2017, \href{https://doi.org/10.1111/ecog.02881}{doi:10.1111/ecog.02881}.
+\bibitem{map} CocoMap, \textquotedblleft Vinh Long coconut area and reference boundaries,\textquotedblright\ \href{https://github.com/cryptofundsasia-code/cocomap/tree/27adbf98105534a84915be5ba40d0d4c9ef3f28f}{snapshot 27adbf9}, Dec. 24, 2026. Area data from CocoNext, boundaries from Vietnam 3D Map.
+\bibitem{score} T. Gneiting and A. E. Raftery, \textquotedblleft Strictly proper scoring rules, prediction, and estimation,\textquotedblright\ \emph{J. Amer. Stat. Assoc.}, vol. 102, pp. 359--378, 2007.
+\bibitem{rl} P. F. Christiano et al., \textquotedblleft Deep reinforcement learning from human preferences,\textquotedblright\ in \emph{Advances in Neural Information Processing Systems}, 2017, \href{https://arxiv.org/abs/1706.03741}{arXiv:1706.03741}.
+\end{thebibliography}
+\end{document}

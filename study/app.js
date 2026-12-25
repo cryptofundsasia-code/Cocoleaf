@@ -198,3 +198,19 @@ function drawReviews(){
  '<div class="chartline"><span>Đã duyệt · '+n+'</span><span>Chờ duyệt · '+(local.length-n)+'</span></div><div class="track"><i style="width:'+100*n/local.length+'%"></i><i style="flex:1"></i></div>':
  '<small>Chưa có quan sát tại địa bàn này.</small>');
 }
+
+// Paired simulation results from research/experiment.py. These never affect the map or review log.
+function drawScenario(){
+ const scenario=$('scenario').selectedIndex;
+ const values=[[.539,.500,.471],[.539,.613,.539],[.539,.724,.470]][scenario];
+ const labels=['Tín hiệu ảnh giả lập','Ảnh + ngữ cảnh GIS','Tham chiếu lý tưởng'];
+ $('comparison').innerHTML=values.map((v,i)=>'<div class="chartline">'+labels[i]+'<b>'+v.toFixed(3).replace('.',',')+'</b></div><div class="track '+(i===1?'':'neutral')+'"><i style="width:'+v*100+'%"></i></div>').join('')+
+ '<strong>'+['Giảm 0,039 nat','Tăng 0,074 nat','Tăng 0,185 nat'][scenario]+' khi thêm GIS</strong>';
+ $('interpretation').textContent=[
+  'Trong mô phỏng này, ngữ cảnh bổ sung thông tin hữu ích cho tín hiệu ảnh.',
+  'Khi nhãn độc lập với độ phủ, việc cộng thêm thông tin địa lý làm dự đoán kém chính xác hơn.',
+  'Khi quan hệ đảo chiều, trọng số dương đẩy dự đoán sai hướng. Cần kiểm định lại trước khi áp dụng ở vùng mới.'
+ ][scenario];
+}
+$('scenario').onchange=drawScenario;
+drawScenario();

@@ -78,13 +78,26 @@
 <p>Bản thử chứng minh cách truy vết và tính lại xác suất. Không chạy YOLO, xác thực chuyên gia hay huấn luyện RLHF trực tuyến. Xem <a href="https://github.com/cryptofundsasia-code/Cocoleaf/tree/main/scan">bộ quét và hướng dẫn phân đoạn của Cocoleaf</a>.</p></details>
 <details><summary>Ứng dụng lõi WebGIS cho lĩnh vực khác</summary><p>Giữ cấu trúc điểm, thời gian, bằng chứng, người xác minh và phiên bản dự đoán. Với rừng, thay lá bằng lô rừng và xác minh mất tán bằng khảo sát. Với thủy sản, ghép ao nuôi với oxy hòa tan và nhật ký kiểm tra. Với xâm nhập mặn, đối chiếu dự báo theo triều với trạm đo. Với sạt lở, xác minh đoạn bờ bằng ảnh nhiều thời điểm. Với sâu bệnh, đối chiếu báo cáo với bẫy côn trùng.</p></details></section>
 <section id="preprint" class="wrap">
-<div class="tag">05 &nbsp; / &nbsp; Preprint · English · v1</div>
-<div class="paperbox"><div lang="en"><h2>Cocoleaf · Spatial Feedback for Coconut Leaf Assessment</h2>
+<div class="tag">05 &nbsp; / &nbsp; Preprint · English · v2</div>
+<div class="paperbox"><div lang="en"><h2>GIS as Latent Context in Cocoleaf: A Spatial Holdout Study in Vinh Long, Vietnam</h2>
 <p>Long Ngo · Independent researcher<br><a href="mailto:nhdlong@vnuhcm.edu.vn">nhdlong@vnuhcm.edu.vn</a></p>
-<p>How much can one reviewed observation change the next prediction? A reproducible simulation separates local class updates from preferences about explanations.</p>
+<p>Can location help a classifier when the local environment is unknown? We test a spatial encoder in 124 administrative units, then isolate the effect of geographic context using synthetic labels.</p>
 <small>The author received no funding from any organization for this research. This preprint has not been peer reviewed.</small>
 <div class="actions"><a class="btn light" href="study/preprint.html" lang="vi">Đọc bài báo ↗</a><a class="btn ghost" href="study/Cocoleaf-Preprint.pdf" download lang="vi">Tải PDF ↓</a></div></div>
-<div class="figure"><b>Một ca duyệt thử</b><small>Xác suất thiếu magiê · λ = 0,6</small><div class="chartline">Trước khi duyệt <b>34,72%</b></div><div class="track"><i style="width:34.72%"></i></div><div class="chartline">Sau khi duyệt <b>43,35%</b></div><div class="track"><i style="width:43.35%"></i></div><strong>+8,63 điểm phần trăm</strong><small>Ví dụ cố định trong bài báo. Mức thay đổi này chưa cho biết dự đoán có đúng hơn hay không.</small></div></div></section>
+<div class="figure"><b>Kiểm định trên 4 vùng</b><small>Sai số tuyệt đối trung bình của độ phủ dừa · điểm phần trăm, thang từ 0 đến 35</small>
+<div class="chartline">Trung bình tập học <b>23,85</b></div><div class="track"><i style="width:68.14%"></i></div>
+<div class="chartline">Mô hình tuyến tính <b>30,46</b></div><div class="track"><i style="width:87%;background:#648399"></i></div>
+<div class="chartline">Điểm gần nhất <b>14,42</b></div><div class="track"><i style="width:41.2%;background:#648399"></i></div>
+<div class="chartline">Bộ mã hóa RBF <b>12,10</b></div><div class="track"><i style="width:34.57%"></i></div>
+<small>Sai số càng thấp càng tốt. Chỉ số này đo độ phủ dừa, không đo khả năng nhận dạng bệnh.</small></div></div>
+<h3>GIS cung cấp biến ẩn cho AI như thế nào?</h3>
+<p>Tọa độ là dữ liệu quan sát được. Từ tọa độ và số liệu của 93 xã, phường, bộ mã hóa học cách ước lượng độ phủ dừa ở 31 địa bàn còn lại. Giá trị ước lượng z đi vào mô hình như một đặc trưng ngữ cảnh. Lặp bốn lượt để mỗi địa bàn được kiểm tra một lần.</p>
+<a class="studyplot" href="research/area.png"><img loading="lazy" src="research/area.png" alt="Bốn vùng kiểm định tại Vĩnh Long, độ phủ dừa năm 2026 được báo cáo và kết quả dự đoán từng vùng"></a>
+<small>Hình 2 · Các khối giữ lại, độ phủ dừa CocoMap năm 2026 và ước lượng của mô hình. Chọn hình để xem chi tiết.</small>
+<div id="evidence" class="grid"><div class="card"><h3>Khi nào GIS giúp phân loại?</h3><p>Chọn một giả thuyết về mối liên hệ giữa độ phủ và nhãn giả lập. Thử nghiệm giữ nguyên trọng số GIS dương cho cả ba trường hợp. Mỗi trường hợp mô phỏng 200 lượt, mỗi lượt 2.480 quan sát.</p>
+<label for="scenario">Quan hệ giữa độ phủ và nhãn</label><select id="scenario"><option>Cùng chiều giả định</option><option>Không có liên hệ</option><option>Ngược chiều giả định</option></select>
+<p id="interpretation"></p><a href="https://github.com/cryptofundsasia-code/Cocoleaf/tree/main/research">Mã thí nghiệm và nguồn LaTeX ↗</a> · <a href="research/heldout.csv" download>Tải dự đoán CSV ↓</a></div>
+<div class="card"><h3>Sai số logarit</h3><small>Thang từ 0 đến 1 nat · Thấp hơn là tốt hơn</small><div id="comparison" aria-live="polite"></div><small>Mô hình tham chiếu biết độ phủ và quan hệ thật trong mô phỏng. Số liệu không phản ánh hiệu quả chẩn đoán tại vườn.</small></div></div></section>
 <section class="wrap" id="refs"><div class="tag">06 &nbsp; / &nbsp; Thư viện nghiên cứu</div><h2>Tài liệu và mã nguồn</h2><p>Các dự án tham khảo được phân theo vai trò. Xem giấy phép của từng kho trước khi tích hợp.</p><div id="links"></div></section></main>
 <footer><div class="wrap row"><b>Cocoleaf · Long Ngo phát triển</b><a href="https://github.com/cryptofundsasia-code/Cocoleaf/blob/main/LICENSE">Giấy phép MIT ↗</a><a href="#top">Về đầu trang ↑</a></div></footer>
 <script src="study/leaflet.js"></script><script src="study/dataset.js"></script><script src="study/app.js"></script><script src="study/refs.js"></script></body></html>

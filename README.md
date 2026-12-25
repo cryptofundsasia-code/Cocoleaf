@@ -2,7 +2,7 @@
 
 **Long Ngo phát triển** · [Giấy phép MIT](LICENSE) · [Kiến trúc](https://cryptofundsasia-code.github.io/Cocoleaf/#architecture)
 
-**Preprint v1** · [Cocoleaf · Spatial Feedback for Coconut Leaf Assessment](study/preprint.html) · [PDF](study/Cocoleaf-Preprint.pdf)
+**Preprint v2** · [GIS as Latent Context in Cocoleaf: A Spatial Holdout Study in Vinh Long, Vietnam](study/preprint.html) · [PDF](study/Cocoleaf-Preprint.pdf) · [LaTeX và mã tái lập](research/)
 
 Long Ngo · Independent researcher · nhdlong@vnuhcm.edu.vn  
 The author received no funding from any organization for this research. This preprint has not been peer reviewed.
