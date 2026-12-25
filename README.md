@@ -1,3 +1,9 @@
+## [Cocoleaf · Nghiên cứu GeoAI + RLHF](https://cryptofundsasia-code.github.io/Cocoleaf/)
+
+Mở `index.html` hoặc chạy `python -m http.server 8000`. Chọn một xã, lưu phản hồi mẫu, duyệt thử và xuất GeoJSON. Trang dùng lớp địa giới và 5 kỳ diện tích từ [CocoMap](https://github.com/cryptofundsasia-code/cocomap/tree/27adbf98105534a84915be5ba40d0d4c9ef3f28f). Xem giấy phép [bản đồ](study/LICENSE-map.txt) và [Leaflet](study/LICENSE). Ảnh bìa minh họa tạo bằng AI.
+
+Dữ liệu bệnh, nhãn và vai trò đều giả lập. Tỷ lệ có làm trơn theo xã và lựa chọn cặp được tính cục bộ. Không có huấn luyện YOLO hoặc RLHF trực tuyến. Dùng HTTPS cho GPS. Google Fonts cần mạng và gợi ý IP chỉ gọi ipapi.co khi người dùng đồng ý.
+
 ## [Cocoleaf · Quét lá dừa bằng tiếng Việt](scan/README.md)
 
 Chạy `python scan/build.py` và mở `Cocoleaf.html` để quét màu, ghép khung hình drone và quản lý báo cáo tại máy. Phân đoạn bệnh cần máy chủ cục bộ và trọng số bốn lớp riêng. [Xem cách chạy và huấn luyện](scan/README.md).
