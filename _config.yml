@@ -1,0 +1,11 @@
+# Keep the research page independent of the scanner and full-stack application.
+exclude:
+  - "*.md"
+  - implementation_plan.md
+  - frontend/
+  - backend/
+  - ml/
+  - scan/
+  - docker-compose.yml
+  - node_modules/
+  - vendor/
