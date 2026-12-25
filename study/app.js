@@ -73,6 +73,7 @@ function setPoint(p,source,accuracy=null,name=locate(p)){
  paint();render();
 }
 function paint(){
+ drawArea();
  rows=Object.fromEntries(DB.dien_tich.filter(r=>r[0]===$('period').value).map(r=>[r[2],r]));
  const area=$('metric').selectedIndex, breaks=area?[1,250,750,1500,3000]:[1,10,25,50,70];
  for(const [name,l] of Object.entries(layers)){
@@ -80,7 +81,7 @@ function paint(){
   l.setStyle({fillColor:colors[breaks.filter(t=>n>=t).length],fillOpacity:.97,color:name===ward?'#ef7528':'#fff',weight:name===ward?2.7:.9});
  }
  layers[ward].bringToFront();pin.bringToFront();
- $('legend').innerHTML='0 '+colors.map((c,i)=>'<i title="'+(breaks[i-1]||0)+' – '+(breaks[i]||'∞')+'" style="background:'+c+'"></i>').join('')+' ≥ '+(area?'3.000 ha':'70%');
+ $('legend').innerHTML='0 '+colors.map((c,i)=>'<i title="'+(breaks[i-1]||0)+' đến dưới '+(breaks[i]||'∞')+'" style="background:'+c+'"></i>').join('')+' ≥ '+(area?'3.000 ha':'70%');
  $('stats').innerHTML='<div><small>Diện tích dừa</small><b>'+fmt(rows[ward][5])+' ha</b></div><div><small>Độ phủ</small><b>'+fmt(rows[ward][4])+'%</b></div>';
 }
 $('metric').onchange=paint;
@@ -125,6 +126,7 @@ function plot(){
 $('weight').oninput=plot;
 $('case').onchange=()=>{$('label').value=$('case').value;plot()};
 function render(){
+ drawReviews();
  plot();
  $('agree').checked=false;
  $('effect').textContent='';
@@ -133,7 +135,7 @@ function render(){
  const add=(el,tag,txt)=>{const child=document.createElement(tag);child.textContent=txt;el.append(child);return child};
  const votes=['A','B'].map(v=>records.filter(r=>r.vote===v).length);
  const delta=Math.log((votes[1]+1)/(votes[0]+1));
- $('bt').textContent='A · '+votes[0]+' lượt, B · '+votes[1]+' lượt. P(B ≻ A) = '+pct(1/(1+Math.exp(-delta)))+'. Ước lượng Bradley–Terry với một phiếu giả mỗi bên. Lựa chọn chỉ đánh giá lời giải thích.';
+ $('bt').textContent='A · '+votes[0]+' lượt, B · '+votes[1]+' lượt. P(B ≻ A) = '+pct(1/(1+Math.exp(-delta)))+'. Ước lượng Bradley-Terry với một phiếu giả mỗi bên. Lựa chọn chỉ đánh giá lời giải thích.';
  const approved=records.filter(r=>r.review).length;
  add(history,'p',records.length+' quan sát · '+approved+' đã duyệt thử · '+(records.length-approved)+' chờ duyệt');
  if(!records.length)add(history,'p','Khi lưu, bạn sẽ thấy mã quan sát, tọa độ, dự đoán gốc và nhãn người trồng. Thử duyệt bằng một nhãn khác để đo thay đổi.');
@@ -142,7 +144,7 @@ function render(){
   add(box,'summary',r.ward+' · '+(r.review?'Đã duyệt thử':'Chờ duyệt'));
   box.open=r===records[0];
   add(box,'small',r.id+' · '+new Date(r.time).toLocaleString('vi-VN')+' · '+r.point.coordinates.map(v=>v.toFixed(5)).join(', '));
-  add(box,'p','Ảnh · '+names[r.sample]+' / Người trồng · '+(names[r.label]||'Chưa rõ')+' / Lựa chọn · '+(r.vote||'—')+' / '+r.note);
+  add(box,'p','Ảnh · '+names[r.sample]+' / Người trồng · '+(names[r.label]||'Chưa rõ')+' / Lựa chọn · '+(r.vote||'Bỏ qua')+' / '+r.note);
   if(r.review)add(box,'p','Duyệt mô phỏng · '+names[r.review.label]+' · '+pct(r.review.before)+' → '+pct(r.review.after)+' cho ảnh kế tiếp cùng loại.');
   else{
    const select=add(box,'select','');select.innerHTML='<option value="">Chọn nhãn chuyên gia mô phỏng</option>'+options;select.setAttribute('aria-label','Nhãn duyệt thử');
@@ -181,3 +183,18 @@ function nav(){
 }
 window.addEventListener('scroll',nav);
 fit();choose(ward);nav();
+
+function drawArea(){
+ const annual=DB.dien_tich.filter(r=>r[2]===ward&&r[0].startsWith('Năm '));
+ const maximum=Math.max(...annual.map(r=>r[5]));
+ $('trendTitle').textContent='Diện tích dừa · '+ward;
+ $('trend').innerHTML=annual.map(r=>'<div><span>'+r[0].slice(-4)+'</span><div class="track"><i style="width:'+(maximum?100*r[5]/maximum:0)+'%"></i></div><b>'+fmt(r[5])+' ha</b></div>').join('');
+ const diff=annual.at(-1)[5]-annual[0][5];
+ $('change').textContent='Từ 2023 đến 2026 · '+(diff>0?'+':'')+fmt(+diff.toFixed(2))+' ha. Thang từ 0 đến '+fmt(maximum)+' ha theo xã. Kỳ tháng 12 được tách riêng khỏi chuỗi năm.';
+}
+function drawReviews(){
+ const local=records.filter(r=>r.ward===ward),n=local.filter(r=>r.review).length;
+ $('progressChart').innerHTML='<b>'+ward+'</b>'+(local.length?
+ '<div class="chartline"><span>Đã duyệt · '+n+'</span><span>Chờ duyệt · '+(local.length-n)+'</span></div><div class="track"><i style="width:'+100*n/local.length+'%"></i><i style="flex:1"></i></div>':
+ '<small>Chưa có quan sát tại địa bàn này.</small>');
+}

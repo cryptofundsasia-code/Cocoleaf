@@ -1,5 +1,12 @@
 ## [Cocoleaf · Nghiên cứu GeoAI + RLHF](https://cryptofundsasia-code.github.io/Cocoleaf/)
 
+**Long Ngo phát triển** · [Giấy phép MIT](LICENSE) · [Kiến trúc](https://cryptofundsasia-code.github.io/Cocoleaf/#architecture)
+
+**Preprint v1** · [Cocoleaf · Spatial Feedback for Coconut Leaf Assessment](study/preprint.html) · [PDF](study/Cocoleaf-Preprint.pdf)
+
+Long Ngo · Independent researcher · nhdlong@vnuhcm.edu.vn  
+The author received no funding from any organization for this research. This preprint has not been peer reviewed.
+
 Mở `index.html` hoặc chạy `python -m http.server 8000`. Chọn một xã, lưu phản hồi mẫu, duyệt thử và xuất GeoJSON. Trang dùng lớp địa giới và 5 kỳ diện tích từ [CocoMap](https://github.com/cryptofundsasia-code/cocomap/tree/27adbf98105534a84915be5ba40d0d4c9ef3f28f). Xem giấy phép [bản đồ](study/LICENSE-map.txt) và [Leaflet](study/LICENSE). Ảnh bìa minh họa tạo bằng AI.
 
 Dữ liệu bệnh, nhãn và vai trò đều giả lập. Tỷ lệ có làm trơn theo xã và lựa chọn cặp được tính cục bộ. Không có huấn luyện YOLO hoặc RLHF trực tuyến. Dùng HTTPS cho GPS. Google Fonts cần mạng và gợi ý IP chỉ gọi ipapi.co khi người dùng đồng ý.
@@ -8,7 +15,7 @@ Dữ liệu bệnh, nhãn và vai trò đều giả lập. Tỷ lệ có làm tr
 
 Chạy `python scan/build.py` và mở `Cocoleaf.html` để quét màu, ghép khung hình drone và quản lý báo cáo tại máy. Phân đoạn bệnh cần máy chủ cục bộ và trọng số bốn lớp riêng. [Xem cách chạy và huấn luyện](scan/README.md).
 
-# Coco-Guard — Coconut Leaf Disease Detection
+# Coco-Guard · Coconut Leaf Disease Detection
 
 A full-stack AI-powered platform for detecting diseases in coconut tree plantations using drone imagery, machine learning, and computer vision.
 
@@ -16,15 +23,15 @@ A full-stack AI-powered platform for detecting diseases in coconut tree plantati
 
 ## Features
 
-- **Two-stage disease analysis** — Detects individual tree crowns first (`coconut_tree_v6-3.pt`), then classifies disease per tree (`coconut_disease_v5.pt`)
-- **Drone video farm map** — Upload a drone video to produce a stitched orthomosaic panorama with clickable per-tree disease overlays
-- **Batch image analysis** — Upload multiple leaf/aerial images and get disease results per image
-- **Interactive map viewer** — HTML5 canvas orthomosaic with pan, zoom, and click-to-analyse per tree
-- **Report management** — Create, filter, finalise, and export PDF reports per farm
-- **Farm & plot management** — Hierarchical farm → plot structure with GPS location picking
-- **Disease reference library** — Admin-managed disease database with descriptions, impacts, and remedies
-- **User management** — Role-based access (admin / agronomist / farmer / general), two-step email-verified registration
-- **Dark mode** — Full light/dark theme support
+- **Two-stage disease analysis** · Detects individual tree crowns first (`coconut_tree_v6-3.pt`), then classifies disease per tree (`coconut_disease_v5.pt`)
+- **Drone video farm map** · Upload a drone video to produce a stitched orthomosaic panorama with clickable per-tree disease overlays
+- **Batch image analysis** · Upload multiple leaf/aerial images and get disease results per image
+- **Interactive map viewer** · HTML5 canvas orthomosaic with pan, zoom, and click-to-analyse per tree
+- **Report management** · Create, filter, finalise, and export PDF reports per farm
+- **Farm & plot management** · Hierarchical farm → plot structure with GPS location picking
+- **Disease reference library** · Admin-managed disease database with descriptions, impacts, and remedies
+- **User management** · Role-based access (admin / agronomist / farmer / general), two-step email-verified registration
+- **Dark mode** · Full light/dark theme support
 
 ---
 
@@ -48,8 +55,8 @@ Both models use **YOLOv8 instance segmentation** and live in `ml/weights/` (git-
 
 | File | Classes | Role |
 |---|---|---|
-| `coconut_disease_v5.pt` | 4 disease classes | Leaf disease detection — used by `/predict`, `/predict-disease`, `/predict-trees` |
-| `coconut_tree_v6-3.pt` | 1 (`coconut_tree`) | Tree crown detection from aerial imagery — stage 1 of the two-stage pipeline |
+| `coconut_disease_v5.pt` | 4 disease classes | Leaf disease detection · used by `/predict`, `/predict-disease`, `/predict-trees` |
+| `coconut_tree_v6-3.pt` | 1 (`coconut_tree`) | Tree crown detection from aerial imagery · stage 1 of the two-stage pipeline |
 
 **Disease classes (coconut_disease_v5.pt):**
 Black Beetle Attack · Magnesium Deficiency · Potassium Deficiency · Yellow Patches
@@ -140,8 +147,8 @@ All routes are prefixed `/api/`. Protected routes require a valid JWT cookie.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/register` | Step 1 — send 6-digit verification code to email |
-| POST | `/register/confirm` | Step 2 — verify code, create account, issue JWT |
+| POST | `/register` | Step 1 · send 6-digit verification code to email |
+| POST | `/register/confirm` | Step 2 · verify code, create account, issue JWT |
 | POST | `/login` | Email/password → access + refresh tokens (HttpOnly cookies) |
 | POST | `/refresh` | Refresh expired access token |
 | POST | `/logout` | Invalidate refresh token |
@@ -190,7 +197,7 @@ All served by the Flask server on port 5001.
 | POST | `/process-drone-images` | Multi-image stitch → panorama → per-tree disease |
 | POST | `/process-drone-video` | Video → frames → stitch → per-tree disease |
 | POST | `/farm-map/start` | Start async farm map job, returns `session_id` |
-| GET | `/farm-map/progress/<id>` | Poll job progress (0–100%) |
+| GET | `/farm-map/progress/<id>` | Poll job progress (0·100%) |
 | GET | `/farm-map/result/<id>` | Get orthomosaic + tree list when done |
 | POST | `/farm-map/disease/<id>/<tree_id>` | On-demand per-tree disease analysis |
 | POST | `/analyze-video` | Frame-level video analysis |
@@ -220,19 +227,19 @@ Input image
 ```
 Drone video uploaded → async job returns session_id
 
-Stage 1 — Stitching (stitch_opencv.py):
+Stage 1 · Stitching (stitch_opencv.py):
   Extract frames → cascade feature matchers
   (DISK → SuperPoint → ORB → AKAZE → LoFTR → phase correlation)
   → compute homographies → warp frames onto canvas
   → cosine-taper blending → orthomosaic PNG
 
-Stage 2 — Tree Detection (frame_tree_detector.py):
+Stage 2 · Tree Detection (frame_tree_detector.py):
   Tile orthomosaic (1280px tiles, 256px overlap)
   → run coconut_tree_v6-3.pt per tile
   → merge detections + NMS
   → list of trees with (cx, cy, radius)
 
-Stage 3 — Disease Classification:
+Stage 3 · Disease Classification:
   For each tree: extract best-quality crop from source frames
   → run coconut_disease_v5.pt per crop
   → disease name + confidence stored
@@ -247,7 +254,7 @@ User clicks tree → POST /farm-map/disease/{id}/{tree_id} → disease popup
 
 | Role | Permissions |
 |---|---|
-| `admin` | Full access — all CRUD, user management, disease management |
+| `admin` | Full access · all CRUD, user management, disease management |
 | `agronomist` | Create & manage reports, read all data |
 | `farmer` | Read-only reports and analysis, manage own farms |
 | `general` | Read-only access |
@@ -345,4 +352,4 @@ See [REPO_GUIDE.md](REPO_GUIDE.md) for a full developer reference covering every
 
 ## License
 
-MIT License.
+[MIT License](LICENSE) · Copyright (c) 2026 Long Ngo. Third-party software, datasets and model weights remain subject to their own terms.

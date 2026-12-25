@@ -7,14 +7,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
 </head><body id="top">
 <header><div class="wrap row"><a class="brand" href="#top"><svg width="38" height="40" viewBox="0 0 40 40" fill="currentColor"><path d="M19 38C-8 20 0 1 19 1s27 20 0 37"/><path d="M9 23Q5 9 29 8Q30 29 13 25L24 13Q17 16 9 23" fill="#d8f78e"/></svg>Cocoleaf</a>
-<nav><a href="#top">Tổng quan</a><a href="#gis">WebGIS</a><a href="#methods">Thuật toán</a><a href="#loop">Vòng lặp học</a><a href="#refs">Tài liệu</a></nav>
+<nav><a href="#top">Tổng quan</a><a href="#gis">WebGIS</a><a href="#architecture">Kiến trúc</a><a href="#methods">Thuật toán</a><a href="#loop">Vòng lặp học</a><a href="#preprint">Preprint</a><a href="#refs">Tài liệu</a></nav>
 <a class="btn" href="https://github.com/cryptofundsasia-code/Cocoleaf">Mã nguồn ↗︎</a></div></header>
 <main>
 <div class="hero"><div class="wrap">
 <div class="tag">Nghiên cứu ứng dụng &nbsp; / &nbsp; Nông nghiệp số</div>
 <h1>GeoAI <span>+</span> RLHF</h1>
 <p>Ứng dụng GIS kết hợp học tăng cường từ phản hồi con người trong chẩn đoán bệnh trên lá dừa.</p>
-<div class="actions"><a class="btn light" href="#gis"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>Khám phá bản đồ</a><a class="btn ghost" href="#loop">Xem vòng lặp &nbsp; ↓</a></div>
+<div class="actions"><a class="btn light" href="#gis"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>Khám phá bản đồ</a><a class="btn ghost" href="#loop">Xem vòng lặp &nbsp; ↓</a></div><a class="author" href="#preprint">Long Ngo · Preprint tiếng Anh ↗</a>
 <div class="annotation"><i></i>Vùng dừa Vĩnh Long <small>Ảnh minh họa</small></div>
 </div></div>
 <section id="gis" class="wrap"><div class="row"><div><div class="tag">01 &nbsp; / &nbsp; WebGIS tương tác</div><h2>Bản đồ vùng dừa</h2></div><div class="actions"><select id="period" aria-label="Kỳ dữ liệu"></select><a href="https://cryptofundsasia-code.github.io/cocomap/" class="btn">CocoMap ↗︎</a></div></div>
@@ -29,26 +29,41 @@
 <a class="btn primary" href="#loop">Thử phản hồi &nbsp; →</a>
 </aside></div>
 <small>124 xã, phường · <a href="https://github.com/cryptofundsasia-code/cocomap">CocoMap / CocoNext, 24.12.2026</a> · Ranh giới tham khảo, màu thể hiện canh tác dừa. Ghim minh họa không xác nhận có bệnh tại vườn.</small>
+<div class="card trend"><div class="row"><h3 id="trendTitle"></h3><small>CocoMap · Trung bình năm</small></div><div id="trend"></div><small id="change"></small></div>
 <details><summary>Geopoit xác định vị trí và điều kiện môi trường thế nào?</summary>
 <p>Geopoit là tên mô-đun định vị trong nghiên cứu. IP gợi ý vùng mạng, có thể sai do VPN hoặc mạng di động. Người chụp xác nhận vị trí vườn bằng GPS hoặc ghim trên bản đồ. Chọn tên xã chỉ tạo điểm đại diện. Địa chỉ của người nhận xét không xác định vị trí cây.</p>
-<p>Thuật toán tia cắt đa giác tìm xã chứa điểm. Khi vận hành, đối chiếu thửa đất bằng PostGIS, gắn ngày chụp với mưa và độ ẩm 7–30 ngày từ Open-Meteo, pH và thành phần đất từ SoilGrids, khoảng cách tới kênh và số đo độ mặn từ trạm cùng lưu vực. Lưu nguồn, kỳ đo, độ phân giải và giá trị thiếu. Bản thử chỉ ghép diện tích và độ phủ từ CocoMap. Không suy ra độ mặn hoặc thiếu dinh dưỡng từ độ phủ.</p></details></section>
-<section id="methods" class="wrap"><div class="tag">02 &nbsp; / &nbsp; Phương pháp nghiên cứu</div><h2>Năm thuật toán cốt lõi</h2>
+<p>Thuật toán tia cắt đa giác tìm xã chứa điểm. Khi vận hành, đối chiếu thửa đất bằng PostGIS, gắn ngày chụp với mưa và độ ẩm 7 đến 30 ngày từ Open-Meteo, pH và thành phần đất từ SoilGrids, khoảng cách tới kênh và số đo độ mặn từ trạm cùng lưu vực. Lưu nguồn, kỳ đo, độ phân giải và giá trị thiếu. Bản thử chỉ ghép diện tích và độ phủ từ CocoMap. Không suy ra độ mặn hoặc thiếu dinh dưỡng từ độ phủ.</p></details></section>
+<section id="architecture" class="wrap">
+<div class="tag">02 &nbsp; / &nbsp; Kiến trúc</div>
+<h2>Hai đường phản hồi từ một quan sát</h2>
+<p>Một lần đánh giá có thể trả lời hai câu hỏi khác nhau. Nhãn đã duyệt cập nhật xác suất tại địa phương. Phiếu A/B cho biết người đọc thích cách giải thích nào.</p>
+<div class="flow">
+<div class="node"><b>01 · Geopoit</b>Ghim vườn và thời điểm<small>GPS hoặc điểm đại diện</small></div>
+<div class="node"><b>02 · CocoMap</b>Ghép xã và kỳ dữ liệu<small>Độ phủ, diện tích dừa</small></div>
+<div class="node"><b>03 · Cocoleaf</b>Lưu dự đoán gốc<small>Mã ca, lớp, trọng số GIS</small></div>
+<div class="split"><div class="node"><b>04A · Nhãn đã duyệt</b>Tính lại tỷ lệ theo xã ↺</div><div class="node"><b>04B · Phiếu A/B</b>Ước lượng sở thích</div></div>
+</div>
+<div class="grid"><div class="card"><h3>Trong trình duyệt</h3>Ảnh mẫu được biểu diễn bằng bốn xác suất giả lập. Mỗi xã bắt đầu với cùng một phân bố. Chỉ nhãn duyệt thử của xã đó tác động đến dự đoán tiếp theo. Nhật ký và hai loại phản hồi được lưu cục bộ, có thể xuất GeoJSON.</div>
+<div class="card"><h3>Khi triển khai thực địa</h3>Cần thêm máy chủ ảnh, PostGIS, tài khoản chuyên gia và kiểm định độc lập. Chỉ sau khi học phần thưởng và tối ưu chính sách mới có thể đánh giá RLHF.</div></div>
+<a href="#loop">Thử hai đường phản hồi ↓</a>
+</section>
+<section id="methods" class="wrap"><div class="tag">03 &nbsp; / &nbsp; Phương pháp nghiên cứu</div><h2>Năm thuật toán cốt lõi</h2>
 <p>Giả thuyết cần kiểm tra là liệu thông tin vùng trồng và phản hồi đã xác minh có giúp nhận dạng tốt hơn trên vườn mới hay không. Thử thay đổi trọng số GIS trong ví dụ bốn lớp dưới đây.</p>
 <div class="grid methods"><div>
 <details open><summary>01　Xác suất địa lý · Geographic Prior</summary>
 <article>qᵢ = pᵢ (gᵢ / bᵢ)<sup>λ</sup> &nbsp; · &nbsp; Pᵢ = qᵢ / ∑ⱼ qⱼ</article>
 <p>p là xác suất từ ảnh, g là tỷ lệ lớp trong vùng cùng mùa, b là tỷ lệ nền khi huấn luyện. λ = 0 giữ nguyên kết quả ảnh. Tỷ số g/b điều chỉnh phần thông tin nền đã có trong ảnh. Cần hiệu chỉnh λ trên vùng độc lập và tránh đếm thông tin hai lần.</p></details>
-<details><summary>02　Đồng thuận · Dawid–Skene</summary>
+<details><summary>02　Đồng thuận · Dawid-Skene</summary>
 <article>P(yᵢ = k | ℓ) ∝ πₖ ∏ⱼ Cⱼ(k, ℓᵢⱼ)</article><p>π là tỷ lệ lớp, Cⱼ là ma trận xác suất người j gán nhãn ℓ khi lớp thật là k. Bước E ước lượng nhãn ẩn, bước M cập nhật ma trận nhầm lẫn từ nhiều ca chung. Kiểm tra với mẫu chuẩn và tài khoản độc lập. IP khác nhau chưa chứng minh hai đánh giá độc lập.</p></details>
 <details><summary>03　Học chủ động · Active Learning</summary>
 <article>H = −∑ᵢ Pᵢ ln Pᵢ<br>S = 0,4U + 0,25G + 0,2D + 0,15N</article><p>Với bốn lớp, U = H / ln 4. G là mức thiếu mẫu địa lý, D là bất đồng, N là độ mới. Chuẩn hóa mỗi biến về [0, 1]. Ưu tiên chuyên gia xem ca có S cao, giữ thêm mẫu ngẫu nhiên để kiểm tra thiên lệch. Trọng số là giả thuyết ban đầu.</p></details>
 <details><summary>04　Chọn hành động · Contextual Bandits</summary>
 <article>a* = arg maxₐ E[r | x, a]<br>r = 𝟙(đúng sau xác minh) − c(a)</article><p>x gồm chất lượng ảnh, mùa và độ bất định. a có thể là xin ảnh mới, hỏi lịch bón phân hoặc chuyển chuyên gia. c là chi phí thao tác quy đổi. Ghi x, a, xác suất chọn và kết quả để đánh giá chính sách khác. Chỉ thử nghiệm trong nhóm hành động an toàn.</p></details>
-<details><summary>05　Học từ lựa chọn · Bradley–Terry và RLHF</summary>
+<details><summary>05　Học từ lựa chọn · Bradley-Terry và RLHF</summary>
 <article>P(A ≻ B) = 1 / (1 + exp(Rᴮ − Rᴬ))</article><p>R là điểm hữu ích của lời giải thích. Học điểm từ cặp được chọn bằng cách giảm −ln P(thắng). Trong RLHF, bước tiếp theo tối ưu chính sách tạo phản hồi với phần thưởng này và giới hạn độ lệch so với chính sách gốc. Sở thích không quyết định bệnh thật.</p></details>
 </div><aside><div class="tag">Thí nghiệm xác suất</div><h3 id="place"></h3><label for="weight">Trọng số GIS &nbsp; λ = <output id="lambda"></output></label><input id="weight" type="range" min="0" max="1" step=".05" value=".6">
 <div id="bars"></div><small id="entropy"></small><small>Thanh xám biểu diễn ảnh, thanh xanh biểu diễn ảnh + GIS. Dùng tỷ lệ nền đều và 4 ca giả định mỗi xã để tránh xác suất 0. Mỗi ca duyệt thử thêm một nhãn vào xã đang chọn.</small></aside></div></section>
-<section class="wrap" id="loop"><div class="tag">03 &nbsp; / &nbsp; Thực hành tại vườn</div><h2>Từ chẩn đoán đến quan sát địa lý</h2>
+<section class="wrap" id="loop"><div class="tag">04 &nbsp; / &nbsp; Thực hành tại vườn</div><h2>Từ chẩn đoán đến quan sát địa lý</h2>
 <p>Chọn điểm và chẩn đoán mẫu trên bản đồ. Đóng vai người trồng để nhận xét, sau đó thử vai chuyên gia. Chỉ ca đã duyệt thử mới cập nhật tỷ lệ vùng cho lần dự đoán sau.</p>
 <div class="grid"><div class="card"><h3>1. Ghi nhận và phản hồi</h3><p id="context"></p>
 <form id="review"><label for="label">Bạn nhận thấy dấu hiệu nào?</label><select id="label"></select>
@@ -57,11 +72,19 @@
 <label><input id="agree" type="checkbox" required> Tôi xác nhận điểm mẫu và đồng ý lưu tọa độ trên thiết bị.</label>
 <button class="primary">Lưu quan sát</button></form></div>
 <div class="card"><h3>2. Kiểm chứng và tái sử dụng</h3><div id="history" aria-live="polite"></div>
-<small id="bt"></small><p id="effect" role="status"></p><div class="actions"><button id="download">Xuất GeoJSON</button><button id="reset">Xóa bản thử</button></div><small id="storage">Nhật ký cục bộ, có tọa độ và ghi chú. Không chia sẻ tệp nếu chưa ẩn dữ liệu riêng tư.</small></div></div>
+<div id="progressChart"></div><small id="bt"></small><p id="effect" role="status"></p><div class="actions"><button id="download">Xuất GeoJSON</button><button id="reset">Xóa bản thử</button></div><small id="storage">Nhật ký cục bộ, có tọa độ và ghi chú. Không chia sẻ tệp nếu chưa ẩn dữ liệu riêng tư.</small></div></div>
 <details open><summary>3. Kiểm tra AI có thực sự cải thiện</summary><p>Tại vườn, lưu ảnh gốc có sự đồng ý, mã cây, ngày chụp và phiên bản mô hình. Tái khám ngày 7, 14, 30 và ghi kết quả xét nghiệm khi có. Loại ảnh trùng, khóa nhãn chuyên gia và cách ly các ca bất đồng. Theo dõi cây hồi phục không đủ để kết luận quan hệ nhân quả.</p>
 <p>Giữ riêng toàn bộ vườn, xã và mùa tương lai để kiểm tra. Chỉ dùng quan sát quá khứ của tập huấn luyện để tính tỷ lệ vùng. So sánh ảnh đơn thuần, ảnh + GIS và ảnh + GIS + nhãn đã duyệt trên cùng tập kiểm tra. Đo macro-F1, độ nhạy từng bệnh và sai số hiệu chuẩn. Với mặt nạ tổn thương, đo thêm IoU. Chỉ phát hành phiên bản mới khi cải thiện đáng tin cậy và không làm giảm chất lượng ở vùng ít mẫu.</p>
 <p>Bản thử chứng minh cách truy vết và tính lại xác suất. Không chạy YOLO, xác thực chuyên gia hay huấn luyện RLHF trực tuyến. Xem <a href="https://github.com/cryptofundsasia-code/Cocoleaf/tree/main/scan">bộ quét và hướng dẫn phân đoạn của Cocoleaf</a>.</p></details>
 <details><summary>Ứng dụng lõi WebGIS cho lĩnh vực khác</summary><p>Giữ cấu trúc điểm, thời gian, bằng chứng, người xác minh và phiên bản dự đoán. Với rừng, thay lá bằng lô rừng và xác minh mất tán bằng khảo sát. Với thủy sản, ghép ao nuôi với oxy hòa tan và nhật ký kiểm tra. Với xâm nhập mặn, đối chiếu dự báo theo triều với trạm đo. Với sạt lở, xác minh đoạn bờ bằng ảnh nhiều thời điểm. Với sâu bệnh, đối chiếu báo cáo với bẫy côn trùng.</p></details></section>
-<section class="wrap" id="refs"><div class="tag">04 &nbsp; / &nbsp; Thư viện nghiên cứu</div><h2>Tài liệu và mã nguồn</h2><p>Các dự án tham khảo được phân theo vai trò. Xem giấy phép của từng kho trước khi tích hợp.</p><div id="links"></div></section></main>
-<footer><div class="wrap row"><b>Cocoleaf · GeoAI + RLHF</b><a href="#top">Về đầu trang ↑</a></div></footer>
+<section id="preprint" class="wrap">
+<div class="tag">05 &nbsp; / &nbsp; Preprint · English · v1</div>
+<div class="paperbox"><div lang="en"><h2>Cocoleaf · Spatial Feedback for Coconut Leaf Assessment</h2>
+<p>Long Ngo · Independent researcher<br><a href="mailto:nhdlong@vnuhcm.edu.vn">nhdlong@vnuhcm.edu.vn</a></p>
+<p>How much can one reviewed observation change the next prediction? A reproducible simulation separates local class updates from preferences about explanations.</p>
+<small>The author received no funding from any organization for this research. This preprint has not been peer reviewed.</small>
+<div class="actions"><a class="btn light" href="study/preprint.html" lang="vi">Đọc bài báo ↗</a><a class="btn ghost" href="study/Cocoleaf-Preprint.pdf" download lang="vi">Tải PDF ↓</a></div></div>
+<div class="figure"><b>Một ca duyệt thử</b><small>Xác suất thiếu magiê · λ = 0,6</small><div class="chartline">Trước khi duyệt <b>34,72%</b></div><div class="track"><i style="width:34.72%"></i></div><div class="chartline">Sau khi duyệt <b>43,35%</b></div><div class="track"><i style="width:43.35%"></i></div><strong>+8,63 điểm phần trăm</strong><small>Ví dụ cố định trong bài báo. Mức thay đổi này chưa cho biết dự đoán có đúng hơn hay không.</small></div></div></section>
+<section class="wrap" id="refs"><div class="tag">06 &nbsp; / &nbsp; Thư viện nghiên cứu</div><h2>Tài liệu và mã nguồn</h2><p>Các dự án tham khảo được phân theo vai trò. Xem giấy phép của từng kho trước khi tích hợp.</p><div id="links"></div></section></main>
+<footer><div class="wrap row"><b>Cocoleaf · Long Ngo phát triển</b><a href="https://github.com/cryptofundsasia-code/Cocoleaf/blob/main/LICENSE">Giấy phép MIT ↗</a><a href="#top">Về đầu trang ↑</a></div></footer>
 <script src="study/leaflet.js"></script><script src="study/dataset.js"></script><script src="study/app.js"></script><script src="study/refs.js"></script></body></html>

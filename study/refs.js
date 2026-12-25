@@ -12,7 +12,7 @@ const bibliography={
 'rvalavi/blockCV|Kiểm định theo khối không gian'],
 'Học từ đánh giá và lựa chọn của con người':[
 'cleanlab/cleanlab|CROWDLAB và chất lượng nhãn',
-'Toloka/crowd-kit|Dawid–Skene và GLAD',
+'Toloka/crowd-kit|Dawid-Skene và GLAD',
 'HumanCompatibleAI/learning-from-human-preferences|Học phần thưởng từ so sánh cặp',
 'VowpalWabbit/vowpal_wabbit|Bandit theo bối cảnh',
 'VowpalWabbit/estimators|Đánh giá chính sách từ nhật ký',

@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cocoleaf · Spatial Feedback for Coconut Leaf Assessment</title>
+<meta name="author" content="Long Ngo">
+<meta name="citation_author" content="Long Ngo">
+<meta name="citation_title" content="Cocoleaf · Spatial Feedback for Coconut Leaf Assessment">
+<meta name="citation_pdf_url" content="https://cryptofundsasia-code.github.io/Cocoleaf/study/Cocoleaf-Preprint.pdf">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6eee8;color:#17382f;font:17px/1.52 Georgia,'Liberation Serif',serif}
+main{width:min(100%,810px);margin:auto}section{background:white;padding:7%;margin:24px 0;position:relative}
+header,footer,.tools,.kicker,aside,figcaption,table,.meta,li{font:14px/1.5 Arial,sans-serif}
+header,footer,.tools{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{color:#18624c;border-bottom:1px solid #9dbbae;padding-bottom:9px;font-weight:bold}
+footer{border:0;border-top:1px solid #9dbbae;margin-top:24px;padding:10px 0 0}
+.tools{padding:20px}.kicker{text-transform:uppercase;letter-spacing:2px;color:#267453;font-weight:bold;margin:25px 0 9px}
+h1,h2,h3{font-family:Arial,sans-serif;line-height:1.13;letter-spacing:-.03em;margin:20px 0 10px}
+h1{font-size:clamp(28px,5vw,39px);margin-top:12px}h2{font-size:26px}h3{font-size:18px;color:#125a43}
+a{color:#0b6348;text-underline-offset:3px;overflow-wrap:anywhere}p{margin:9px 0}.meta{margin:16px 0 22px}
+aside{padding:15px 18px;background:#e7f2eb;border-left:4px solid #198562}
+figure{margin:18px 0}figcaption{color:#44645a;margin:10px 0;font-size:13px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 5px;text-align:right;border-bottom:1px solid #d6e1dc}th:first-child,td:first-child{text-align:left}thead{color:white;background:#104b39}
+.chart{display:grid;grid-template-columns:105px 1fr 64px;gap:8px;align-items:center;font:13px Arial,sans-serif}.chart div{background:#ebf1ed}.chart i{display:block;background:#157655;height:14px}.chart i.base{background:#67859a}.chart b{text-align:right}
+ol{padding-left:20px}li{margin:6px 0;font-size:13px}
+@media(max-width:540px){section{padding:5%}table,th,td{font-size:11px;padding:6px 2px}.chart{grid-template-columns:75px 1fr 52px}}
+@page{size:A4;margin:0}
+@media print{body{background:white;font-size:11.5pt;line-height:1.42}section{margin:0;padding:16mm 18mm 19mm;height:297mm;break-after:page}section:last-child{break-after:auto}footer{position:absolute;bottom:12mm;left:18mm;right:18mm}.tools{display:none}*{print-color-adjust:exact}a{text-decoration:none}h1{font-size:27pt}}
+</style></head>
+<body><main><div class="tools"><a href="../index.html#preprint">← Cocoleaf</a><a href="Cocoleaf-Preprint.pdf" download>Download PDF ↓</a></div>
+<section><header><span>COCOLEAF / RESEARCH NOTE</span><span>PREPRINT · 25 DEC 2026 · V1</span></header>
+<div class="kicker">Geospatial machine learning</div>
+<h1>Cocoleaf · Spatial Feedback for Coconut Leaf Assessment</h1>
+<div class="meta"><b>Long Ngo</b> · Independent researcher<br><a href="mailto:nhdlong@vnuhcm.edu.vn">nhdlong@vnuhcm.edu.vn</a></div>
+<aside><b>Abstract.</b> Can a grower trace how a reviewed observation changes a subsequent prediction? Cocoleaf links an observation to a mapped locality, preserves the original scores and recomputes a local prior after simulated review. A separate comparison records preferences about explanations. With fixed image scores, one simulated magnesium label moves its score from 34.72% to 43.35% and reverses the leading class. This sensitivity motivates an independent field evaluation before such updates inform decisions.</aside>
+<h2>1. The unit of observation</h2>
+<p>A photograph may reach a reviewer far from the orchard. Assigning the reviewer's location to the plant would move evidence between regions. Cocoleaf instead associates a point with the observation and treats network location as a coarse hint. A grower may position a pin or authorize GPS. A locality selected by name receives a representative point that cannot identify a particular tree.</p>
+<p>The interface joins this point to one of 124 administrative areas in Vĩnh Long using CocoMap polygons [1]. Four annual area summaries cover 2023 to 2026. A separate December 2026 snapshot is excluded from annual comparisons. Coconut area describes cultivation. It supplies neither a count of symptomatic trees nor an estimate of disease prevalence.</p>
+<h3>Two feedback paths</h3>
+<p>Each record preserves an identifier, recording time, point source, spatial context, model version, four scores and the grower's label. A simulated reviewer can attach a label once. Only that label contributes to subsequent local counts. A separate preference between two explanations contributes to a pooled comparison across locations.</p>
+<p>The browser stores these records locally and exports GeoJSON. The exercise uses synthetic image scores and simulated roles. No field images, verified diagnoses or authenticated reviews enter the experiment.</p>
+<footer><span>Long Ngo · Independent research</span><span>01 / 03</span></footer></section>
+<section><header><span>COCOLEAF / METHODS</span><span>PREPRINT · V1</span></header>
+<h2>2. Local updating and sensitivity</h2>
+<p>Following the idea of combining visual evidence and geographic priors [2], let p denote fixed image scores and n the reviewed counts for one locality. The four classes, in order, are potassium deficiency, magnesium deficiency, yellow patches and beetle damage. The illustrative model treats them as exclusive, although symptoms can coexist in a field image.</p>
+<aside><b>Smoothed local share</b>　gᵢ = (αᵢ + nᵢ) / (4 + Σⱼ nⱼ)<br>
+<b>Adjusted score</b>　qᵢ = pᵢ (gᵢ / 0.25)<sup>λ</sup>　　 Pᵢ = qᵢ / Σⱼ qⱼ<br>
+α = (1.6, 1.2, 0.8, 0.4)　 ·　 p = (0.42, 0.35, 0.15, 0.08)</aside>
+<p>All localities start with the same four pseudo-observations. The uniform reference cancels during normalization. At λ = 0, the scores equal p. For λ &gt; 0, the initial asymmetric prior already changes the scores before review. This is a design assumption, not evidence of local prevalence.</p>
+<h3>Worked example · Phú Túc</h3>
+<p>Start with an empty local history. Select the potassium sample and set λ to 0.6. Simulate one magnesium review, changing n from (0, 0, 0, 0) to (0, 1, 0, 0). Recompute for a subsequent case with identical visual scores.</p>
+<figure><table><thead><tr><th>Class</th><th>Image</th><th>Before</th><th>After</th><th>Δ (pp)</th></tr></thead>
+<tbody id="results"></tbody></table><figcaption>Table 1. Percentages rounded independently. Changes in percentage points use unrounded scores. “Before” includes the starting prior.</figcaption></figure>
+<figure><div class="chart" id="sweep"></div>
+<figcaption>Figure 1. Magnesium score after one simulated review at four GIS weights. All bars share a scale from 0% to 100%. The gray bar is the image-only control.</figcaption></figure>
+<p>At λ = 0.6 the new leading score exceeds potassium by just 0.38 percentage points. A single label can reverse the ranking in a sparse locality. The result measures sensitivity to a chosen prior. There is no held-out outcome against which to score correctness.</p>
+<footer><span>Long Ngo · Reproducible simulation</span><span>02 / 03</span></footer></section>
+<section><header><span>COCOLEAF / EVALUATION</span><span>PREPRINT · V1</span></header>
+<h2>3. From preference to policy</h2>
+<p>For explanation choices A and B, the demo estimates P(B preferred) = (B + 1) / (A + B + 2), where A and B count votes. This smoothed two-option estimate is equivalent to a Bradley-Terry score gap of ln[(B + 1)/(A + 1)]. One B vote and no A votes give 2/3. Votes have no effect on the class scores.</p>
+<p>A future reinforcement learning from human feedback (RLHF) experiment could compare two ways of requesting evidence, learn a reward from paired judgments and optimize a policy under a review budget [3]. A separate agronomic check would reject unsupported claims. The current system estimates preferences only. It does not train a reward network or optimize a policy.</p>
+<h2>4. Proposed field evaluation</h2>
+<h3>Control spatial and temporal leakage</h3>
+<p>Collect consented photographs with orchard identifiers, capture dates and independent expert assessments. Adjudicate disagreements before testing. Group repeated photographs by tree and orchard. Hold out entire spatial blocks [4] and a later season. Use only earlier training observations to construct priors. An unseen locality must fall back to a declared baseline.</p>
+<h3>Test the value of feedback</h3>
+<p>Compare image-only, fixed-prior and reviewed-prior predictions on the same cases. Tune λ on validation orchards. Report macro-F1, class recall, calibration and paired uncertainty intervals from resampling orchards. Retain a random audit sample alongside actively selected cases. For explanations, report preference, factual errors and time to resolution separately.</p>
+<aside><b>Funding.</b> The author received no funding from any organization for this research.<br><b>Status.</b> Independent preprint, not peer reviewed. The simulation provides no evidence of improved field accuracy.<br><b>Availability.</b> <a href="https://github.com/cryptofundsasia-code/Cocoleaf">Cocoleaf source code</a> · MIT license for project code. Third-party terms apply separately.</aside>
+<h3>References</h3>
+<ol><li><a href="https://github.com/cryptofundsasia-code/cocomap/tree/27adbf98105534a84915be5ba40d0d4c9ef3f28f">CocoMap. Vĩnh Long coconut area and reference boundaries.</a> Snapshot of 24 December 2026.</li>
+<li>Mac Aodha O, Cole E, Perona P. <a href="https://github.com/macaodha/geo_prior">Presence-Only Geographical Priors for Fine-Grained Image Classification.</a> ICCV, 2019.</li>
+<li>Christiano PF et al. <a href="https://arxiv.org/abs/1706.03741">Deep Reinforcement Learning from Human Preferences.</a> NeurIPS, 2017.</li>
+<li>Valavi R et al. <a href="https://github.com/rvalavi/blockCV">blockCV. Spatial and environmental blocking for cross-validation.</a> Software repository.</li></ol>
+<footer><span>Long Ngo · nhdlong@vnuhcm.edu.vn</span><span>03 / 03</span></footer></section></main>
+<script>
+function scores(weight,reviews){
+ const alpha=[1.6,1.2+reviews,.8,.4];
+ const q=[.42,.35,.15,.08].map((p,i)=>p*(4*alpha[i]/(4+reviews))**weight);
+ return q.map(x=>100*x/q.reduce((a,b)=>a+b,0));
+}
+const image=scores(0,0),before=scores(.6,0),after=scores(.6,1);
+document.querySelector('#results').innerHTML=['Potassium','Magnesium','Yellow patches','Beetle damage'].map((n,i)=>{
+ const d=after[i]-before[i];
+ return '<tr><td>'+n+'</td><td>'+image[i].toFixed(2)+'</td><td>'+before[i].toFixed(2)+'</td><td>'+after[i].toFixed(2)+'</td><td>'+(d>0?'+':'')+d.toFixed(2)+'</td></tr>';
+}).join('');
+document.querySelector('#sweep').innerHTML=[0,.3,.6,1].map(w=>{
+ const v=scores(w,1)[1];
+ return '<span>λ = '+w.toFixed(1)+'</span><div><i class="'+(w?'':'base')+'" style="width:'+v+'%"></i></div><b>'+v.toFixed(2)+'%</b>';
+}).join('');
+</script></body></html>
